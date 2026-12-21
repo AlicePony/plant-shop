@@ -1,11 +1,12 @@
-// 화분가게 API (Cloudflare Pages Functions)
+// 화분가게 API (Cloudflare Worker)
 // 저장 공간: KV 바인딩 STORE
 //   store          {version, updatedAt, data}   가게 정보·상품
 //   admin          {user, salt, hash, iter, gen} 관리자 계정 (비밀번호는 PBKDF2 해시만 저장)
 //   sess:<sha256>  {gen}                         로그인 세션
 //   rl:<kind>:<ip> 실패 횟수                      로그인 시도 제한
 //   img:<id>       사진 (metadata.type)
-// 비밀 값: SETUP_CODE  처음 관리자 계정을 만들 때만 쓰는 코드
+//   setup_code     처음 관리자 계정을 만들 때만 쓰는 코드 (계정을 만들면 지워짐)
+//                  비밀 값 SETUP_CODE 로 넣어도 됩니다
 
 const ITER = 100000;                       // Workers의 PBKDF2 최대 반복 횟수
 const LONG_TTL = 60 * 60 * 24 * 30;        // 로그인 유지: 30일
@@ -15,6 +16,7 @@ const MAX_JSON = 300 * 1024, MAX_IMG = 3 * 1024 * 1024;
 const MIN_PW = 10;
 
 const enc = new TextEncoder();
+const setupCode = async env => env.SETUP_CODE || await env.STORE.get("setup_code") || "";
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
   status, headers: {"content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers}
 });
@@ -115,8 +117,7 @@ function imageType(u8) {
 }
 
 /* ---------- 라우팅 ---------- */
-export async function onRequest({request: req, env, params}) {
-  const path = "/" + [].concat(params.path || []).join("/");
+export async function handleApi(req, env, path) {
   const method = req.method;
   if (!env.STORE) return fail(500, "저장 공간(KV)이 연결되지 않았습니다.");
   if (method !== "GET" && method !== "HEAD") {
@@ -130,16 +131,17 @@ export async function onRequest({request: req, env, params}) {
         return json(s.data, 200, {"x-version": String(s.version), "cache-control": "no-cache"});
       }
       case "GET /me": {
-        const [admin, me] = await Promise.all([env.STORE.get("admin", "json"), currentAdmin(req, env)]);
-        return json({ready: !!admin, user: me ? me.user : null, setupCode: !!env.SETUP_CODE});
+        const [admin, me, code] = await Promise.all([env.STORE.get("admin", "json"), currentAdmin(req, env), setupCode(env)]);
+        return json({ready: !!admin, user: me ? me.user : null, setupCode: !!code});
       }
       case "POST /setup": {
         const ip = ipOf(req);
         if (await env.STORE.get("admin")) throw new HttpError(409, "이미 관리자 계정이 있습니다. 로그인해 주세요.");
-        if (!env.SETUP_CODE) throw new HttpError(503, "설정 코드가 준비되지 않았습니다.");
+        const code = await setupCode(env);
+        if (!code) throw new HttpError(503, "설정 코드가 준비되지 않았습니다.");
         await checkLimit(env, "setup", ip);
         const b = await body(req);
-        if (!same(await sha(String(b.code || "").trim().toUpperCase()), await sha(String(env.SETUP_CODE).toUpperCase()))) {
+        if (!same(await sha(String(b.code || "").trim().toUpperCase()), await sha(String(code).toUpperCase()))) {
           await addFail(env, "setup", ip);
           throw new HttpError(401, "설정 코드가 맞지 않습니다.");
         }
@@ -148,6 +150,7 @@ export async function onRequest({request: req, env, params}) {
         checkPw(b.password);
         const admin = await makeAdmin(user, b.password, 1);
         await env.STORE.put("admin", JSON.stringify(admin));
+        await env.STORE.delete("setup_code");
         return json({user}, 200, {"Set-Cookie": await newSession(env, admin, !!b.remember)});
       }
       case "POST /login": {
