@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>초록결 화분가게</title>
+<meta name="description" content="농장에서 고른 실내 식물을 원하는 화분에 분갈이해서 보내 드리는 화분가게입니다.">
+<meta property="og:title" content="초록결 화분가게">
+<meta property="og:description" content="농장에서 고른 실내 식물을 원하는 화분에 분갈이해서 보내 드립니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M14 14C8 13 5 8 6 4c5 0 8 4 8 10zM14 14c1-6 5-9 9-8 0 5-4 8-9 8z' fill='%237fbf7a'/%3E%3Cpath d='M6 15h16l-2.5 11h-11z' fill='%23c8693f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1a13);--ink:light-dark(#16231a,#e6efe6);--mute:light-dark(#56665a,#a6b8a9);
+--dk:light-dark(#1f3d2b,#0a140d);--dk-ink:#eef5ec;--soft:light-dark(#e7efe3,#18281d);
+--acc:light-dark(#b8552e,#e08158);--acc-ink:light-dark(#fff,#1d0d05);--line:light-dark(#dfe7da,#2a3c2f);--card:light-dark(#fff,#142219)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Gowun Batang",serif;line-height:1.15;margin:0}
+img,svg{max-width:100%}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+nav{position:sticky;top:0;z-index:20;background:var(--dk);color:var(--dk-ink);padding-inline:max(5vw,16px)}
+nav .in{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:wrap}
+.logo{font-family:"Gowun Batang",serif;font-size:22px;text-decoration:none;display:flex;align-items:center;gap:8px;margin-right:auto}
+nav .links{display:flex;gap:18px;flex-wrap:wrap}
+nav .links a{text-decoration:none;opacity:.85;padding:10px 0}
+nav .links a:hover{opacity:1}
+.cartbtn{background:var(--soft);color:var(--ink);border:0;border-radius:999px;min-height:44px;padding:0 18px;font-weight:700;display:flex;align-items:center;gap:8px}
+.cartbtn b{background:var(--acc);color:var(--acc-ink);border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:13px}
+@media(max-width:640px){nav .links{display:none}}
+.hero{background:var(--dk);color:var(--dk-ink)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px;align-items:center}
+.hero h1{font-size:clamp(34px,5vw,52px)}
+.hero p{font-size:17px;max-width:30em;opacity:.88}
+.hero .pic{border-radius:18px;overflow:hidden;aspect-ratio:5/4}
+.hero .pic svg{width:100%;height:100%;display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;border:0;background:var(--acc);color:var(--acc-ink);font-weight:700;text-decoration:none}
+.btn.ghost{background:transparent;border:1.5px solid currentColor;color:inherit}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.facts{display:flex;gap:28px;flex-wrap:wrap;margin-top:32px;font-size:14px;opacity:.85}
+.facts b{display:block;font-size:24px;font-family:"Gowun Batang",serif}
+@media(max-width:760px){.hero .in{grid-template-columns:minmax(0,1fr)}.hero .pic{order:-1}}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.head h2{font-size:clamp(28px,3.5vw,40px)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.card .art{background:var(--soft);aspect-ratio:1/1;display:block;width:100%;border:0;padding:0}
+.art svg,.th svg{width:100%;height:100%;display:block}
+.card .bd{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font-size:21px}
+.card .sub{color:var(--mute);font-size:14px}
+.card .pr{font-size:19px;font-weight:700;margin-top:auto;padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card .pr button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font-weight:700;font-size:15px}
+.media{position:relative}
+.art img,.th img{width:100%;height:100%;object-fit:cover;display:block}
+.adm{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;flex-wrap:wrap}
+.adm button{min-height:40px;padding:0 14px;border-radius:999px;border:0;background:rgb(16 30 20 / .82);color:#fff;font-size:14px;font-weight:700}
+.adm button.del{background:rgb(255 255 255 / .9);color:#16231a}
+.adm button:disabled{opacity:.7;cursor:wait}
+#admBar{background:var(--acc);color:var(--acc-ink);padding:10px max(5vw,16px);font-size:15px}
+#admBar .in{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.adm button.ed{background:rgb(255 255 255 / .9);color:#16231a}
+#edDlg{width:min(560px,calc(100% - 24px))}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:50;max-width:calc(100% - 32px)}
+.tag{align-self:flex-start;font-size:13px;background:var(--soft);border-radius:6px;padding:2px 8px}
+.note{font-size:13px;color:var(--mute);margin-top:16px}
+.proc{background:var(--soft)}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:28px}
+.steps div{border-top:3px solid var(--ink);padding:14px 16px 0 0}
+.steps b{display:block;font-family:"Gowun Batang",serif;font-size:21px;margin-bottom:4px}
+.steps span{font-size:15px;color:var(--mute)}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:24px}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.info dl{margin:16px 0 0;display:grid;grid-template-columns:8em minmax(0,1fr);gap:12px 16px}
+.info dt{font-weight:700}.info dd{margin:0;color:var(--mute)}
+.pots{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}
+.pots div{display:flex;align-items:center;gap:10px}
+.sw{width:44px;height:44px;border-radius:10px 10px 16px 16px;border:1px solid var(--line);display:inline-block}
+footer{background:var(--dk);color:var(--dk-ink)}
+footer .in{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font-size:14px;opacity:.9}
+dialog{border:0;border-radius:18px;padding:0;background:var(--bg);color:var(--ink);width:min(860px,calc(100% - 24px));max-height:calc(100% - 24px)}
+dialog::backdrop{background:rgb(8 18 11 / .6)}
+.dlg{padding:clamp(18px,3vw,32px);position:relative}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:22px;line-height:1}
+.pd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.pd .art{background:var(--soft);border-radius:14px;aspect-ratio:1/1}
+@media(max-width:640px){.pd{grid-template-columns:minmax(0,1fr)}}
+.pd h3{font-size:30px;margin-right:40px}
+.care{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:12px 0;font-size:14px}
+.care div{background:var(--soft);border-radius:10px;padding:8px 12px}
+.care b{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.opts{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.opts label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer}
+.opts input{accent-color:var(--acc);width:18px;height:18px}
+.opts label:has(input:checked){border-color:var(--acc)}
+.qty{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px}
+.qty button{width:44px;height:44px;border:0;background:transparent;color:var(--ink);font-size:20px}
+.qty span{min-width:28px;text-align:center;font-weight:700}
+.big{font-size:26px;font-weight:700;margin:14px 0}
+.lbl{font-weight:700;font-size:15px;margin-top:10px}
+#cart{margin:0 0 0 auto;height:100%;max-height:100%;width:min(440px,100%);border-radius:0}
+#cart .dlg{display:flex;flex-direction:column;height:100%}
+.items{flex:1;overflow:auto;margin:16px 0}
+.it{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.it .th{background:var(--soft);border-radius:10px;aspect-ratio:1/1}
+.it .nm{font-weight:700}.it .sm{font-size:13px;color:var(--mute)}
+.it .rm{border:0;background:none;color:var(--mute);text-decoration:underline;min-height:44px;font-size:14px}
+.sum{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:15px}
+#coDone .btn{margin:4px 4px 0 0}
+.sum .tot{font-size:20px;font-weight:700;padding-top:8px;border-top:1px solid var(--line)}
+.empty{text-align:center;color:var(--mute);padding:40px 0}
+form .f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+form label.fl{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+form .w{grid-column:1/-1}
+input,select,textarea{font:inherit;font-size:16px;min-height:46px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+@media(max-width:560px){form .f{grid-template-columns:minmax(0,1fr)}}
+.done{text-align:center;padding:24px 8px}
+.done h3{font-size:30px;margin:12px 0}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav><div class="in">
+  <a class="logo" href="#top"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 14C8 13 5 8 6 4c5 0 8 4 8 10zM14 14c1-6 5-9 9-8 0 5-4 8-9 8z" fill="#7fbf7a"/><path d="M6 15h16l-2.5 11h-11z" fill="#c8693f"/><rect x="5" y="14" width="18" height="3" rx="1" fill="#e08158"/></svg><span class="shopName">초록결 화분가게</span></a>
+  <div class="links"><a href="#shop">식물·화분</a><a href="#story">보내는 과정</a><a href="#guide">주문·배송 안내</a></div>
+  <button class="cartbtn" id="openCart" aria-label="장바구니 열기">장바구니 <b id="cnt">0</b></button>
+</div></nav>
+
+<header class="hero band" id="top"><div class="in">
+  <div>
+    <h1>잘 자라는 식물을<br>꼭 맞는 화분에 담아</h1>
+    <p>농장에서 고른 식물을 원하는 화분에 분갈이해서 보내 드립니다. 받자마자 바로 놓기만 하면 됩니다.</p>
+    <div class="row"><a class="btn" href="#shop">식물 고르기</a><a class="btn ghost" href="#guide">배송 안내</a></div>
+    <div class="facts"><div><b>3가지</b>화분 선택</div><div><b>분갈이</b>해서 발송</div><div><b id="factFree">5만 원↑</b>무료 배송</div></div>
+  </div>
+  <div class="pic" id="heroPic"></div>
+</div></header>
+
+<main>
+<section class="band" id="shop"><div class="in">
+  <div class="head"><h2>식물·화분 모아보기</h2><div class="chips" id="chips" role="group" aria-label="분류"></div></div>
+  <div class="grid" id="grid"><p class="empty">상품을 불러오는 중입니다…</p></div>
+</div></section>
+
+<section class="band proc" id="story"><div class="in">
+  <h2 style="font-size:clamp(28px,3.5vw,40px)">주문 후 식물이 도착하기까지</h2>
+  <div class="steps">
+    <div><b>건강한 개체 선별</b><span>잎과 뿌리 상태를 보고 고릅니다</span></div>
+    <div><b>분갈이</b><span>고른 화분에 배수층과 새 흙을 채웁니다</span></div>
+    <div><b>적응 기간</b><span>2–3일 두고 몸살 없이 자리 잡게 합니다</span></div>
+    <div><b>꼼꼼한 포장</b><span>흙이 쏟아지지 않게 고정해 감쌉니다</span></div>
+    <div><b>배송</b><span>더위·추위가 심한 날은 출고를 미룹니다</span></div>
+  </div>
+</div></section>
+
+<section class="band" id="guide"><div class="in two">
+  <div class="info">
+    <h2 style="font-size:clamp(26px,3vw,36px)">주문·배송 안내</h2>
+    <dl>
+      <dt>주문 방법</dt><dd>장바구니에서 주문서를 만들어 복사한 뒤 문자나 카카오톡으로 보내 주세요. 확인 후 입금 안내를 드립니다.</dd>
+      <dt>출고</dt><dd>입금 확인 후 3–5일 (분갈이·적응 기간 포함)</dd>
+      <dt>배송비</dt><dd id="shipInfo">5만 원 이상 무료, 미만 4,000원</dd>
+      <dt>교환·환불</dt><dd>받은 날 사진과 함께 알려 주시면 파손·고사 식물은 교환해 드립니다.</dd>
+    </dl>
+  </div>
+  <div class="info">
+    <h2 style="font-size:clamp(26px,3vw,36px)">화분 고르기</h2>
+    <div class="pots" id="pots"></div>
+    <p class="note" id="potNote">토분은 숨을 잘 쉬어 과습에 강하고, 세라믹은 물이 천천히 마릅니다.</p>
+  </div>
+</div></section>
+</main>
+
+<footer class="band"><div class="in">
+  <div><b class="shopName" style="font-family:'Gowun Batang',serif;font-size:20px">초록결 화분가게</b><br>실내 식물·화분 판매</div>
+  <div id="contact"></div>
+</div></footer>
+
+<dialog id="pdDlg" aria-label="제품 상세"><div class="dlg"><button class="x" data-close aria-label="닫기">×</button><div id="pdBody"></div></div></dialog>
+
+<dialog id="cart" aria-label="장바구니"><div class="dlg">
+  <button class="x" data-close aria-label="닫기">×</button>
+  <h3 style="font-size:26px">장바구니</h3>
+  <div class="items" id="items"></div>
+  <div class="sum" id="sum"></div>
+  <button class="btn" id="toCheckout" style="margin-top:16px;width:100%">주문서 만들기</button>
+</div></dialog>
+
+<dialog id="coDlg" aria-label="주문서"><div class="dlg">
+  <button class="x" data-close aria-label="닫기">×</button>
+  <h3 style="font-size:28px;margin-bottom:6px">주문서 만들기</h3>
+  <p class="note" style="margin:0 0 16px">아래를 채우고 주문서를 복사해 가게로 보내 주세요. 보내 주신 주문을 확인한 뒤 입금 안내를 드립니다.</p>
+  <form id="order">
+    <div class="f">
+      <label class="fl">받는 분<input id="oName" required autocomplete="name"></label>
+      <label class="fl">연락처<input id="oPhone" required type="tel" autocomplete="tel" placeholder="010-0000-0000"></label>
+      <label class="fl w">배송 주소<input id="oAddr" required autocomplete="street-address"></label>
+      <label class="fl w">요청 사항 · 선물 메시지<textarea id="oMemo" placeholder="부재 시 문 앞에 두기, 선물 카드 문구 등"></textarea></label>
+    </div>
+    <div class="sum" id="coSum" style="margin-top:18px"></div>
+    <button class="btn" type="submit" style="margin-top:16px;width:100%">주문서 복사하기</button>
+  </form>
+  <div id="coDone" hidden style="margin-top:18px">
+    <p id="copyMsg" style="font-weight:700"></p>
+    <textarea id="orderText" readonly style="width:100%;min-height:200px"></textarea>
+    <div id="sendTo" style="margin-top:12px"></div>
+  </div>
+</div></dialog>
+
+<script>
+{
+const POT={terra:{n:"토분",c:["#cf7446","#a9532c","#e08a5c"]},white:{n:"화이트 세라믹",c:["#f3efe8","#cfc8bc","#ffffff"]},char:{n:"차콜 세라믹",c:["#4a4a48","#2b2b2a","#5e5e5b"]}};
+const DRAW={monstera:["mon",64,48],olive:["olive",56,46],stuckyi:["stuck",50,40],palm:["palm",58,46],rubber:["rubber",54,44],succulent:["succ",84,28]};
+const CATS=["전체"];
+let P=[],SHOP={name:"초록결 화분가게",freeShippingOver:50000,shippingFee:4000,ceramicExtraPercent:10};
+const won=n=>Math.round(n).toLocaleString("ko-KR")+"원";
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const potK=k=>k==="terra"?1:1+(+SHOP.ceramicExtraPercent||0)/100;
+const price=(p,k)=>Math.round(p.p*potK(k)/100)*100;
+let uid=0;
+const G=["#3f7a4a","#2b5a36","#6aa864"];
+
+function leaf(x,y,r,rot,col,slits){
+  let o=`<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M0 ${r} C${-r*1.25} ${r*.25} ${-r*1.05} ${-r*.95} 0 ${-r*.55} C${r*1.05} ${-r*.95} ${r*1.25} ${r*.25} 0 ${r}Z" fill="${col}"/><path d="M0 ${r} L0 ${-r*.5}" stroke="${G[2]}" stroke-width="1.2" opacity=".7"/>`;
+  if(slits)for(const t of[-.45,0,.35])for(const sd of[-1,1])o+=`<path d="M${sd*r*.5} ${t*r} L${sd*r*1.1} ${t*r-r*.12}" stroke="var(--soft)" stroke-width="${r*.09}"/>`;
+  return o+`</g>`;
+}
+function plant(p,k,scene){
+  const c=POT[k].c,id="p"+(uid++),pw=p.pw,ph=p.ph,top=190-ph,cx=100;let g="",f="";
+  g+=`<defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${c[2]}"/><stop offset=".45" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs>`;
+  if(scene)g+=`<rect x="-50" y="0" width="300" height="200" fill="#dfe8d8"/><path d="M120 10h70v86h-70z" fill="#f6f8ef"/><path d="M155 10v86M120 53h70" stroke="#c9d3c0" stroke-width="2"/><path d="M120 96h70l-40 104h-90z" fill="#fff" opacity=".3"/><rect x="-50" y="190" width="300" height="50" fill="#b9a383"/><rect x="-50" y="190" width="300" height="2" fill="#8f7b5c"/>`;
+  g+=`<ellipse cx="${cx}" cy="191" rx="${pw*.55}" ry="4" fill="#000" opacity=".18"/>`;
+  const y0=top-2;
+  if(p.t==="mon"){
+    const L=[[-34,-48,20,-40],[30,-58,22,35],[-8,-82,21,-5],[44,-26,16,70],[-46,-18,15,-75],[12,-38,17,20]];
+    for(const[dx,dy,r,rot]of L)f+=`<path d="M${cx} ${y0} Q${cx+dx*.3} ${y0+dy*.6} ${cx+dx} ${y0+dy+r*.8}" stroke="${G[1]}" stroke-width="2.5" fill="none"/>`;
+    L.forEach(([dx,dy,r,rot],i)=>f+=leaf(cx+dx,y0+dy,r,rot+180,i%2?G[0]:G[1],1));
+  }else if(p.t==="olive"){
+    f+=`<path d="M${cx} ${y0} C${cx-4} ${y0-40} ${cx+6} ${y0-60} ${cx} ${y0-95}" stroke="#6f5a44" stroke-width="5" fill="none"/><path d="M${cx+1} ${y0-55} Q${cx+20} ${y0-70} ${cx+30} ${y0-95}M${cx} ${y0-60} Q${cx-20} ${y0-75} ${cx-28} ${y0-100}" stroke="#6f5a44" stroke-width="2.5" fill="none"/>`;
+    for(let i=0;i<70;i++){const a=i*2.4,r=3+((i*37)%34),x=cx+Math.cos(a)*r*1.3,y=y0-108+Math.sin(a)*r*.75;f+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6" ry="1.8" transform="rotate(${(a*57)%180} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${i%3?"#8fa88a":"#6d8a6c"}"/>`}
+  }else if(p.t==="stuck"){
+    [[-14,72,-6],[-5,92,-2],[5,80,3],[14,64,8],[0,58,0],[-20,50,-12],[20,46,12]].forEach(([dx,h,r],i)=>{f+=`<g transform="rotate(${r} ${cx+dx} ${y0})"><rect x="${cx+dx-4}" y="${y0-h}" width="8" height="${h}" rx="4" fill="${i%2?"#4f7f53":"#3d6c45"}"/>${[.2,.4,.6,.8].map(t=>`<path d="M${cx+dx-4} ${y0-h*t}h8" stroke="#a9c79f" stroke-width="1.4" opacity=".7"/>`).join("")}</g>`});
+  }else if(p.t==="palm"){
+    for(const[ex,ey,qx,qy]of[[-70,-60,-20,-110],[70,-55,25,-112],[-40,-112,-10,-125],[38,-115,12,-128],[-78,-20,-40,-85],[80,-18,42,-82],[4,-128,0,-130]]){
+      f+=`<path d="M${cx} ${y0} Q${cx+qx} ${y0+qy} ${cx+ex} ${y0+ey}" stroke="#7b8f4a" stroke-width="2" fill="none"/>`;
+      for(let t=.25;t<.98;t+=.07){const u=1-t,x=u*u*cx+2*u*t*(cx+qx)+t*t*(cx+ex),y=u*u*y0+2*u*t*(y0+qy)+t*t*(y0+ey),dx=2*u*qx+2*t*(ex-qx),dy=2*u*qy+2*t*(ey-qy),ang=Math.atan2(dy,dx)*57.3,l=12*(1.1-t*.6);for(const s of[-55,55])f+=`<ellipse cx="${(x+Math.cos((ang+s)/57.3)*l/2).toFixed(1)}" cy="${(y+Math.sin((ang+s)/57.3)*l/2).toFixed(1)}" rx="${(l/2).toFixed(1)}" ry="1.6" transform="rotate(${(ang+s).toFixed(0)} ${(x+Math.cos((ang+s)/57.3)*l/2).toFixed(1)} ${(y+Math.sin((ang+s)/57.3)*l/2).toFixed(1)})" fill="${s<0?G[0]:G[2]}"/>`}
+    }
+  }else if(p.t==="rubber"){
+    f+=`<path d="M${cx} ${y0}V${y0-112}" stroke="#5e4a37" stroke-width="4"/>`;
+    [[-1,-28,22],[1,-46,22],[-1,-64,21],[1,-80,19],[-1,-95,16],[1,-106,13],[0,-118,11]].forEach(([s,dy,r],i)=>{const a=s===0?0:s*62;f+=`<g transform="translate(${cx} ${y0+dy}) rotate(${a})"><ellipse cx="0" cy="${-r}" rx="${r*.55}" ry="${r}" fill="${i%2?G[1]:"#24472c"}"/><path d="M0 0V${-r*1.9}" stroke="#7d9d72" stroke-width="1"/><ellipse cx="${-r*.2}" cy="${-r*1.2}" rx="${r*.12}" ry="${r*.45}" fill="#fff" opacity=".18"/></g>`});
+  }else{
+    for(const[dx,r,col]of[[-24,16,"#8fb59a"],[2,20,"#a7c08a"],[26,14,"#b6a3c8"]]){for(let i=0;i<12;i++){const a=i*30+(i%2)*15,rr=i<6?r:r*.65;f+=`<ellipse cx="${cx+dx}" cy="${y0-rr*.45}" rx="${rr*.28}" ry="${rr*.55}" transform="rotate(${a} ${cx+dx} ${y0-rr*.1})" fill="${col}" stroke="#00000022"/>`}}
+  }
+  g+=`<ellipse cx="${cx}" cy="${top+2}" rx="${pw/2-2}" ry="4" fill="#4a3424"/>`+f;
+  g+=`<path d="M${cx-pw/2} ${top+3}L${cx+pw/2} ${top+3}L${cx+pw*.38} 190Q${cx} 193 ${cx-pw*.38} 190Z" fill="url(#${id})"/><rect x="${cx-pw/2-4}" y="${top-3}" width="${pw+8}" height="9" rx="2" fill="url(#${id})"/><rect x="${cx-pw/2-4}" y="${top+5}" width="${pw+8}" height="2" fill="#000" opacity=".12"/>`;
+  const vb=scene?"-45 6 290 232":"6 4 188 192";
+  return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid ${scene?"slice":"meet"}" role="img" aria-label="${esc(p.n)} 화분 그림">${g}</svg>`;
+}
+
+
+const safePath=v=>typeof v==="string"&&/^[^:?#\\]+$/.test(v)&&!v.startsWith("/")&&!v.includes("..")?v:"";
+const safeUrl=v=>typeof v==="string"&&/^https:\/\//.test(v)?v:"";
+const art=(p,k)=>p.photo?`<img src="${esc(encodeURI(p.photo))}" alt="${esc(p.n)} 사진" loading="lazy">`:plant(p,k);
+const toP=(o,i)=>{const d=DRAW[o.drawing]||DRAW.monstera,pr=Number(o.price);return{id:String(o.id||"item"+i),n:String(o.name||"이름 없는 상품"),cat:String(o.category||"기타"),d:String(o.size||""),p:Number.isFinite(pr)&&pr>=0?pr:0,tag:String(o.tag||""),txt:String(o.description||""),light:String(o.light||"-"),water:String(o.water||"-"),photo:safePath(o.photo),t:d[0],pw:d[1],ph:d[2]}};
+
+let cart=[];
+const save=()=>{try{localStorage.setItem("chorok-cart",JSON.stringify(cart))}catch(e){}};
+const totals=()=>{const sub=cart.reduce((a,c)=>a+price(P.find(p=>p.id===c.id),c.k)*c.q,0),ship=sub===0||sub>=SHOP.freeShippingOver?0:SHOP.shippingFee;return{sub,ship,tot:sub+ship}};
+function add(id,k,q){const e=cart.find(c=>c.id===id&&c.k===k);if(e)e.q+=q;else cart.push({id,k,q});save();renderCart()}
+function sumHTML(){const t=totals();return `<span>상품 금액</span><span>${won(t.sub)}</span><span>배송비</span><span>${t.ship?won(t.ship):"무료"}</span><span class="tot">합계</span><span class="tot">${won(t.tot)}</span>`}
+function renderCart(){
+  $("cnt").textContent=cart.reduce((a,c)=>a+c.q,0);
+  $("items").innerHTML=cart.length?cart.map((c,i)=>{const p=P.find(x=>x.id===c.id);return `<div class="it"><div class="th">${art(p,c.k)}</div><div><div class="nm">${esc(p.n)}</div><div class="sm">${POT[c.k].n} · ${won(price(p,c.k))}</div><button class="rm" data-rm="${i}">삭제</button></div><div class="qty"><button data-dq="${i}" data-v="-1" aria-label="수량 줄이기">−</button><span>${c.q}</span><button data-dq="${i}" data-v="1" aria-label="수량 늘리기">+</button></div></div>`}).join(""):`<div class="empty">장바구니가 비어 있습니다.</div>`;
+  $("sum").innerHTML=sumHTML();$("coSum").innerHTML=sumHTML();
+  $("toCheckout").disabled=!cart.length;$("toCheckout").style.opacity=cart.length?1:.45;
+}
+$("items").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.rm!=null)cart.splice(+b.dataset.rm,1);
+  if(b.dataset.dq!=null){const c=cart[+b.dataset.dq];c.q+=+b.dataset.v;if(c.q<1)cart.splice(+b.dataset.dq,1)}
+  save();renderCart()});
+
+let cat="전체";
+function renderShop(){
+  $("chips").innerHTML=CATS.map(c=>`<button class="chip" aria-pressed="${c===cat}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+  $("grid").innerHTML=P.filter(p=>cat==="전체"||p.cat===cat).map(p=>`<article class="card"><button class="art" data-open="${esc(p.id)}" aria-label="${esc(p.n)} 자세히 보기">${art(p,"terra")}</button><div class="bd">${p.tag?`<span class="tag">${esc(p.tag)}</span>`:""}<h3>${esc(p.n)}</h3><div class="sub">${esc(p.cat)}${p.d?" · "+esc(p.d):""}</div><div class="pr"><span>${won(p.p)}~</span><button data-open="${esc(p.id)}">화분 선택</button></div></div></article>`).join("");
+}
+$("chips").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(b){cat=b.dataset.cat;renderShop()}});
+$("grid").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)openPd(b.dataset.open)});
+
+let cur={id:null,k:"terra",q:1};
+function drawPd(){const p=P.find(x=>x.id===cur.id);
+  $("pdBody").innerHTML=`<div class="pd"><div class="art">${art(p,cur.k)}</div><div><h3>${esc(p.n)}</h3><p style="color:var(--mute);margin:8px 0 0">${esc(p.cat)}${p.d?" · "+esc(p.d):""}</p><p>${esc(p.txt)}</p>
+  <div class="care"><div><b>빛</b>${esc(p.light)}</div><div><b>물</b>${esc(p.water)}</div></div>
+  <div class="lbl">화분</div><div class="opts" id="kopt">${Object.entries(POT).map(([k,v])=>`<label><input type="radio" name="pot" value="${k}" ${k===cur.k?"checked":""}><span class="sw" style="width:22px;height:22px;background:${v.c[0]}"></span>${v.n}</label>`).join("")}</div>
+  <div class="lbl">수량</div><div class="qty" style="margin-top:6px"><button id="qm" aria-label="수량 줄이기">−</button><span>${cur.q}</span><button id="qp" aria-label="수량 늘리기">+</button></div>
+  <div class="big">${won(price(p,cur.k)*cur.q)}</div><button class="btn" id="addBtn" style="width:100%">장바구니에 담기</button><p class="note">${p.photo?"사진 속 화분과 고르신 화분은 다를 수 있습니다. ":""}살아 있는 식물이라 잎 모양과 크기가 조금씩 다릅니다.</p></div></div>`;
+  $("kopt").addEventListener("change",e=>{cur.k=e.target.value;drawPd()});
+  $("qm").onclick=()=>{if(cur.q>1){cur.q--;drawPd()}};$("qp").onclick=()=>{cur.q++;drawPd()};
+  $("addBtn").onclick=()=>{add(cur.id,cur.k,cur.q);$("pdDlg").close();$("cart").showModal()};
+}
+function openPd(id){cur={id,k:"terra",q:1};drawPd();$("pdDlg").showModal()}
+
+document.querySelectorAll("dialog").forEach(d=>{d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close]"))d.close()})});
+$("openCart").onclick=()=>{renderCart();$("cart").showModal()};
+$("toCheckout").onclick=()=>{if(!cart.length)return;$("cart").close();$("coDone").hidden=true;$("coDlg").showModal()};
+$("order").addEventListener("submit",async e=>{e.preventDefault();
+  const t=totals();
+  const txt=[`[${SHOP.name} 주문서]`,...cart.map(c=>{const p=P.find(x=>x.id===c.id);return `- ${p.n} / ${POT[c.k].n} / ${c.q}개 / ${won(price(p,c.k)*c.q)}`}),
+    `상품 금액: ${won(t.sub)}`,`배송비: ${t.ship?won(t.ship):"무료"}`,`합계: ${won(t.tot)}`,"",
+    `받는 분: ${$("oName").value}`,`연락처: ${$("oPhone").value}`,`주소: ${$("oAddr").value}`,`요청 사항: ${$("oMemo").value||"없음"}`].join("\n");
+  $("orderText").value=txt;$("coDone").hidden=false;
+  let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(err){}
+  $("copyMsg").textContent=ok?"주문서를 복사했습니다. 아래 연락처로 붙여 넣어 보내 주세요.":"아래 주문서를 길게 눌러 복사한 뒤 보내 주세요.";
+  if(!ok){$("orderText").focus();$("orderText").select()}
+  $("coDone").scrollIntoView({block:"nearest"});
+});
+
+function renderShopInfo(){
+  document.querySelectorAll(".shopName").forEach(e=>e.textContent=SHOP.name);document.title=SHOP.name;
+  const fo=+SHOP.freeShippingOver,fee=+SHOP.shippingFee;
+  $("factFree").textContent=(fo>=10000&&fo%10000===0?fo/10000+"만 원":won(fo))+"↑";
+  $("shipInfo").textContent=`${won(fo)} 이상 무료, 미만 ${won(fee)}`;
+  $("potNote").textContent=`토분은 숨을 잘 쉬어 과습에 강하고, 세라믹은 물이 천천히 마릅니다.${+SHOP.ceramicExtraPercent?` 세라믹 화분은 ${+SHOP.ceramicExtraPercent}%가 추가됩니다.`:""}`;
+  const k=safeUrl(SHOP.kakao),ph=String(SHOP.phone||""),tel=ph.replace(/[^0-9+]/g,"");
+  const lines=[ph&&`주문·상담 <a href="tel:${esc(tel)}">${esc(ph)}</a>${SHOP.hours?" · "+esc(SHOP.hours):""}`,k&&`<a href="${esc(k)}" rel="noopener">카카오톡 상담</a>`,SHOP.email&&`이메일 ${esc(SHOP.email)}`,SHOP.bank&&`입금 계좌 ${esc(SHOP.bank)}`,SHOP.business&&esc(SHOP.business)].filter(Boolean);
+  $("contact").innerHTML=lines.join("<br>");
+  $("sendTo").innerHTML=[ph&&`<a class="btn" href="sms:${esc(tel)}">문자로 보내기 (${esc(ph)})</a>`,k&&`<a class="btn ghost" href="${esc(k)}" rel="noopener">카카오톡으로 보내기</a>`].filter(Boolean).join(" ")+(SHOP.email?`<p class="note">이메일: ${esc(SHOP.email)}</p>`:"");
+}
+
+$("pots").innerHTML=Object.values(POT).map(v=>`<div><span class="sw" style="background:linear-gradient(90deg,${v.c[2]},${v.c[0]},${v.c[1]})"></span>${v.n}</div>`).join("");
+$("heroPic").innerHTML=plant({n:"몬스테라",t:"mon",pw:64,ph:48},"terra",true);
+
+fetch("store.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+  SHOP={...SHOP,...(d.shop||{})};P=(Array.isArray(d.products)?d.products:[]).map(toP);
+  for(const p of P)if(!CATS.includes(p.cat))CATS.push(p.cat);
+  try{cart=JSON.parse(localStorage.getItem("chorok-cart")||"[]").filter(c=>P.some(p=>p.id===c.id)&&POT[c.k]&&c.q>0)}catch(e){}
+  renderShopInfo();renderShop();renderCart();
+}).catch(err=>{$("grid").innerHTML=`<p class="empty">상품 정보를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</p>`});
+renderCart();
+}
+</script>
+</body>
+</html>
