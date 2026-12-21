@@ -7,10 +7,34 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `index.html` | 사이트 화면 (보통은 고칠 필요 없음) |
-| `store.json` | **가게 정보와 상품 목록** — 대부분 이 파일만 고치면 됩니다 |
+| `admin.html` | 관리 화면 (상품·가게 정보를 입력란으로 고치기) |
+| `store.json` | **가게 정보와 상품 목록** — 관리 화면이 이 파일을 고칩니다 |
 | `images/` | 상품 사진을 넣는 폴더 |
 
-## 상품 이름·가격 고치기
+## 관리 화면 (가장 쉬운 방법)
+
+**https://alicepony.github.io/plant-shop/admin.html** 에서 상품과 가게 정보를 입력란으로 고칠 수 있습니다. 휴대폰에서도 됩니다.
+
+처음 한 번은 GitHub 토큰을 만들어 로그인해야 합니다.
+
+1. [GitHub 토큰 만들기](https://github.com/settings/personal-access-tokens/new) 페이지를 엽니다.
+2. **Token name**에 아무 이름을 적고, **Expiration**에서 사용 기간을 고릅니다. (기간이 끝나면 새로 만들면 됩니다)
+3. **Repository access → Only select repositories**에서 `plant-shop`만 고릅니다.
+4. **Permissions → Repository permissions → Contents**를 **Read and write**로 바꿉니다.
+5. **Generate token**을 누르고 나온 토큰(`github_pat_`로 시작)을 관리 화면에 붙여 넣습니다.
+
+관리 화면에서 할 수 있는 일:
+
+- 가게 이름·전화번호·계좌·사업자 정보·배송비 고치기
+- 상품 추가·삭제·순서 바꾸기, 이름·가격·소개 글 고치기
+- 상품 사진 올리기 (자동으로 줄여서 올라갑니다)
+
+고친 뒤 아래 **저장하기**를 눌러야 반영되고, 1–2분 뒤 사이트에 보입니다.
+
+토큰은 비밀번호와 같습니다. 다른 사람에게 알려 주지 말고, 남의 컴퓨터에서는 "로그인 유지"를 켜지 마세요.
+토큰이 새어 나간 것 같으면 [토큰 목록](https://github.com/settings/personal-access-tokens)에서 지우고 새로 만드세요.
+
+## store.json 직접 고치기
 
 1. GitHub에서 `store.json`을 엽니다.
 2. 오른쪽 위 연필 아이콘(Edit)을 누릅니다.
