@@ -343,7 +343,7 @@ function renderShopInfo(){
 $("pots").innerHTML=Object.values(POT).map(v=>`<div><span class="sw" style="background:linear-gradient(90deg,${v.c[2]},${v.c[0]},${v.c[1]})"></span>${v.n}</div>`).join("");
 $("heroPic").innerHTML=plant({n:"몬스테라",t:"mon",pw:64,ph:48},"terra",true);
 
-fetch("store.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+fetch("/api/store",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
   SHOP={...SHOP,...(d.shop||{})};P=(Array.isArray(d.products)?d.products:[]).map(toP);
   for(const p of P)if(!CATS.includes(p.cat))CATS.push(p.cat);
   try{cart=JSON.parse(localStorage.getItem("chorok-cart")||"[]").filter(c=>P.some(p=>p.id===c.id)&&POT[c.k]&&c.q>0)}catch(e){}

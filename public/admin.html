@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; img-src 'self' data: blob: https://raw.githubusercontent.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>관리 화면</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M14 14C8 13 5 8 6 4c5 0 8 4 8 10zM14 14c1-6 5-9 9-8 0 5-4 8-9 8z' fill='%237fbf7a'/%3E%3Cpath d='M6 15h16l-2.5 11h-11z' fill='%23c8693f'/%3E%3C/svg%3E">
@@ -77,21 +77,21 @@ details.pc[open]>summary::after{content:"접기"}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:22px;width:min(92vw,440px)}
 dialog::backdrop{background:#0008}
 </style>
-</head>
 <body>
 <header class="top">
   <b>🌿 화분가게 관리</b>
-  <a href="./" target="_blank" rel="noopener">사이트 보기</a>
+  <a href="/" target="_blank" rel="noopener">사이트 보기</a>
   <button id="chpw" type="button" hidden>비밀번호 변경</button>
   <button id="logout" type="button" hidden>로그아웃</button>
 </header>
 <dialog id="pwDlg" aria-label="관리자 비밀번호 변경">
   <form id="chForm">
     <h2 style="font-size:20px;margin-bottom:14px">관리자 비밀번호 변경</h2>
-    <input type="text" name="username" value="admin" autocomplete="username" hidden>
+    <input type="text" name="username" id="chUser" autocomplete="username" hidden>
     <div class="f">
+      <label class="fl w">현재 비밀번호<input id="opw" type="password" autocomplete="current-password"></label>
       <label class="fl w">새 비밀번호 <small>10자 이상</small><input id="cpw" type="password" autocomplete="new-password"></label>
-      <label class="fl w">다시 입력<input id="cpw2" type="password" autocomplete="new-password"></label>
+      <label class="fl w">새 비밀번호 다시 입력<input id="cpw2" type="password" autocomplete="new-password"></label>
     </div>
     <p class="msg" id="cpwMsg"></p>
     <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" type="submit" id="cpwOk">변경</button><button class="btn ghost" type="button" id="cpwCancel">취소</button></div>
@@ -103,38 +103,30 @@ dialog::backdrop{background:#0008}
 
   <section id="login" class="panel" hidden>
     <h2>관리자 로그인</h2>
-    <form id="pwForm" style="margin-top:14px">
-      <input type="text" name="username" value="admin" autocomplete="username" hidden>
-      <div class="f"><label class="fl w">관리자 비밀번호<input id="pw" type="password" autocomplete="current-password" required></label></div>
-      <label class="chk"><input id="remember" type="checkbox"> 이 기기에서 로그인 유지 (내 기기에서만 켜세요)</label>
-      <button class="btn" type="submit" id="pwBtn">로그인</button>
+    <form id="loginForm" style="margin-top:14px">
+      <div class="f">
+        <label class="fl w">아이디<input id="user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+        <label class="fl w">비밀번호<input id="pw" type="password" autocomplete="current-password" required></label>
+      </div>
+      <label class="chk"><input id="remember" type="checkbox"> 30일 동안 로그인 유지 (내 기기에서만 켜세요)</label>
+      <button class="btn" type="submit" id="loginBtn">로그인</button>
       <p class="msg" id="loginMsg"></p>
     </form>
-    <p style="margin:20px 0 0;font-size:14px"><a href="#" id="toSetup">비밀번호를 잊었거나 로그인이 안 되나요? 다시 설정하기</a></p>
   </section>
 
   <section id="setup" class="panel" hidden>
-    <h2 id="setupTitle">관리자 로그인 설정 (처음 한 번만)</h2>
-    <p class="lead">GitHub에서 관리용 열쇠(토큰)를 한 번 만들어 붙여 넣고, 앞으로 쓸 관리자 비밀번호를 정합니다. 그다음부터는 어느 기기에서든 <b>비밀번호만으로</b> 로그인합니다.</p>
-    <ol class="steps">
-      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기 페이지</a>를 엽니다. (GitHub 로그인 필요)</li>
-      <li><b>Token name</b>에 아무 이름(예: <code>화분가게 관리</code>)을 적고, <b>Expiration</b>에서 사용 기간을 고릅니다. 기간이 끝나면 이 설정을 한 번 더 하면 됩니다.</li>
-      <li><b>Repository access</b>에서 <b>Only select repositories</b>를 누르고 <b id="repoHint">plant-shop</b> 저장소만 고릅니다.</li>
-      <li><b>Permissions → Repository permissions → Contents</b>를 <b>Read and write</b>로 바꿉니다.</li>
-      <li>맨 아래 <b>Generate token</b>을 누르고, 나온 토큰(<code>github_pat_</code>로 시작)을 복사해 아래에 붙여 넣습니다.</li>
-    </ol>
+    <h2>관리자 계정 만들기 (처음 한 번만)</h2>
+    <p class="lead">설정 코드는 사이트를 만들 때 따로 알려 드린 코드입니다. 계정을 만든 뒤에는 이 화면이 다시 나오지 않습니다.</p>
     <form id="setupForm">
-      <input type="text" name="username" value="admin" autocomplete="username" hidden>
       <div class="f">
-        <label class="fl w">GitHub 토큰<input id="token" type="password" autocomplete="off" spellcheck="false" required placeholder="github_pat_…"></label>
-        <label class="fl">새 관리자 비밀번호 <small>10자 이상. 문장처럼 길게 만들면 안전합니다</small><input id="npw" type="password" autocomplete="new-password" required></label>
+        <label class="fl w">설정 코드<input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+        <label class="fl w">아이디 <small>영문·숫자 3~32자</small><input id="nuser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+        <label class="fl">비밀번호 <small>10자 이상</small><input id="npw" type="password" autocomplete="new-password" required></label>
         <label class="fl">비밀번호 다시 입력 <small>&nbsp;</small><input id="npw2" type="password" autocomplete="new-password" required></label>
-        <label class="fl w">저장소 <small>보통은 그대로 두세요</small><input id="repo" type="text" autocomplete="off" spellcheck="false" required></label>
       </div>
-      <button class="btn" type="submit" id="setupBtn" style="margin-top:16px">설정하고 로그인</button>
+      <button class="btn" type="submit" id="setupBtn" style="margin-top:16px">계정 만들고 로그인</button>
       <p class="msg" id="setupMsg"></p>
     </form>
-    <p style="margin:20px 0 0;font-size:14px" id="toLoginWrap"><a href="#" id="toLogin">비밀번호 로그인으로 돌아가기</a></p>
   </section>
 
   <div id="editor" hidden>
@@ -163,9 +155,7 @@ dialog::backdrop{background:#0008}
 
 <script>
 {
-const DEFAULT_REPO = "AlicePony/plant-shop";
-const API = "https://api.github.com";
-const TOKEN_KEY = "plant-admin-token", REPO_KEY = "plant-admin-repo";
+const MIN_PW = 10;
 const DRAWINGS = {monstera:"몬스테라", olive:"올리브나무", stuckyi:"스투키", palm:"야자", rubber:"고무나무", succulent:"다육이"};
 const SHOP_FIELDS = [
   ["name","가게 이름","text"],
@@ -190,42 +180,26 @@ const PROD_FIELDS = [
   ["description","소개 글","area"]
 ];
 
-const S = {owner:"", name:"", branch:"main", token:"", data:null, sha:"", dirty:false, busy:false, open:new Set(), previews:{}};
+const S = {data:null, version:0, user:"", dirty:false, busy:false, open:new Set(), previews:{}};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const won = n => Number.isFinite(+n) && String(n) !== "" ? Math.round(+n).toLocaleString("ko-KR") + "원" : "가격 없음";
-const store = {
-  get(k){ for (const s of ["localStorage","sessionStorage"]) { try { const v = window[s].getItem(k); if (v) return v; } catch(e){} } return ""; },
-  set(k, v, keep){ try { (keep ? localStorage : sessionStorage).setItem(k, v); } catch(e){} },
-  del(k){ for (const s of ["localStorage","sessionStorage"]) { try { window[s].removeItem(k); } catch(e){} } }
-};
 
-/* ---------- utf-8 base64 ---------- */
-const b64enc = str => { const b = new TextEncoder().encode(str); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
-const b64dec = b64 => new TextDecoder().decode(Uint8Array.from(atob(String(b64).replace(/\s/g, "")), c => c.charCodeAt(0)));
-const blobB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(new Error("사진을 읽지 못했습니다.")); r.readAsDataURL(blob); });
-
-/* ---------- GitHub API ---------- */
-const repoPath = p => `/repos/${encodeURIComponent(S.owner)}/${encodeURIComponent(S.name)}${p}`;
-async function gh(path, {method = "GET", body} = {}) {
+/* ---------- server ---------- */
+async function api(path, {method = "GET", json, blob} = {}) {
   let r;
   try {
-    r = await fetch(API + path, {method, cache:"no-store", body: body ? JSON.stringify(body) : undefined,
-      headers: {"Accept":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28", ...(S.token ? {"Authorization":"Bearer " + S.token} : {}), ...(body ? {"Content-Type":"application/json"} : {})}});
+    r = await fetch("/api/" + path, {method, cache:"no-store", credentials:"same-origin",
+      headers: {...(method !== "GET" ? {"X-Requested-With":"plant-admin"} : {}), ...(json !== undefined ? {"Content-Type":"application/json"} : {}), ...(blob ? {"Content-Type":blob.type} : {})},
+      body: blob || (json !== undefined ? JSON.stringify(json) : undefined)});
   } catch (e) { throw Object.assign(new Error("인터넷 연결을 확인해 주세요."), {status:0}); }
   let j = null; try { j = await r.json(); } catch(e) {}
-  if (!r.ok) throw Object.assign(new Error((j && j.message) || ("HTTP " + r.status)), {status:r.status});
-  return j;
-}
-function explain(e, saving) {
-  const m = String(e.message || "");
-  if (e.status === 0) return m;
-  if (e.status === 401) return "토큰이 맞지 않거나 사용 기간이 끝났습니다. 새 토큰을 만들어 다시 로그인해 주세요.";
-  if (e.status === 404) return "저장소를 찾을 수 없습니다. 저장소 이름이 맞는지, 토큰을 만들 때 이 저장소를 골랐는지 확인해 주세요.";
-  if (e.status === 403 && /rate limit/i.test(m)) return "잠시 동안 요청이 너무 많았습니다. 몇 분 뒤 다시 시도해 주세요.";
-  if (e.status === 403) return "이 토큰에는 저장 권한이 없습니다. 토큰의 Contents 권한을 ‘Read and write’로 바꿔 주세요.";
-  if (saving && (e.status === 409 || (e.status === 422 && /sha/i.test(m)))) return "다른 곳(GitHub 화면 등)에서 먼저 수정된 내용이 있습니다.\n‘되돌리기’로 최신 내용을 불러온 뒤 다시 고쳐 주세요. (지금 고친 내용은 사라지니 메모해 두세요)";
-  return "문제가 생겼습니다: " + m;
+  if (!r.ok) {
+    const e = Object.assign(new Error((j && j.error) || ("문제가 생겼습니다 (" + r.status + ")")), {status:r.status});
+    if (r.status === 401 && S.data && path !== "password") { S.data = null; setDirty(false); showLogin(e.message); }
+    throw e;
+  }
+  return {j, r};
 }
 
 /* ---------- ui helpers ---------- */
@@ -244,9 +218,7 @@ function setDirty(d) {
   st.className = d ? "dirty" : "";
   $("save").disabled = !d || S.busy;
 }
-const imgSrc = p => S.previews[p] || p;
-const rawUrl = p => `https://raw.githubusercontent.com/${encodeURIComponent(S.owner)}/${encodeURIComponent(S.name)}/${encodeURIComponent(S.branch)}/${p.split("/").map(encodeURIComponent).join("/")}`;
-document.addEventListener("error", e => { const el = e.target; if (el.tagName === "IMG" && el.dataset.path && !el.dataset.tried) { el.dataset.tried = "1"; el.src = rawUrl(el.dataset.path); } }, true);
+const imgSrc = p => S.previews[p] || "/" + p;
 
 function fieldHTML(scope, i, [k, label, type, hint, list], val) {
   const a = `data-s="${scope}" data-i="${i}" data-k="${k}" data-t="${type}"`;
@@ -334,6 +306,7 @@ $("addProd").onclick = () => {
   d.scrollIntoView({block:"center"}); d.querySelector('[data-k="name"]').focus({preventScroll:true});
 };
 
+
 /* ---------- photos ---------- */
 function loadImg(file) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error("이 형식의 사진은 열 수 없습니다. JPG나 PNG 사진으로 올려 주세요.")); im.src = u; }); }
 async function shrink(file) {
@@ -350,27 +323,24 @@ $("plist").addEventListener("change", async e => {
   setBusy(true, "사진 올리는 중…");
   try {
     const blob = await shrink(inp.files[0]);
-    const base = String(p.id).replace(/[^a-z0-9_-]/gi, "").slice(0, 30) || "item";
-    const path = `images/${base}-${Date.now().toString(36)}.jpg`;
-    await gh(repoPath(`/contents/${path}`), {method:"PUT", body:{message:`상품 사진 추가: ${p.name || base}`, content: await blobB64(blob), branch:S.branch}});
-    S.previews[path] = URL.createObjectURL(blob);
-    p.photo = path; S.open.add(p.id);
+    const {j} = await api("images", {method:"POST", blob});
+    S.previews[j.path] = URL.createObjectURL(blob);
+    p.photo = j.path; S.open.add(p.id);
     setBusy(false); setDirty(true); renderProducts();
     toast("사진을 올렸습니다.\n아래 ‘저장하기’를 눌러야 사이트에 반영됩니다.");
-  } catch (err) { setBusy(false); toast(err.status != null ? explain(err) : err.message, true); }
+  } catch (err) { setBusy(false); if (S.data) toast(err.message, true); }
   inp.value = "";
 });
 
 /* ---------- load / save ---------- */
 async function load() {
-  const f = await gh(repoPath(`/contents/store.json?ref=${encodeURIComponent(S.branch)}`));
-  let d; try { d = JSON.parse(b64dec(f.content)); } catch(e) { throw Object.assign(new Error("store.json 파일 형식이 깨져 있어 열 수 없습니다. GitHub에서 쉼표·따옴표가 빠지지 않았는지 확인해 주세요."), {status:-1}); }
-  if (!d || typeof d !== "object") d = {};
+  const {j, r} = await api("store");
+  const d = j && typeof j === "object" ? j : {};
   if (!d.shop || typeof d.shop !== "object") d.shop = {};
   if (!Array.isArray(d.products)) d.products = [];
   const seen = new Set();
-  d.products = d.products.filter(p => p && typeof p === "object").map((p, i) => { let id = String(p.id || "item" + i); while (seen.has(id)) id += "x"; seen.add(id); return {...p, id}; });
-  S.data = d; S.sha = f.sha; render(); setDirty(false);
+  d.products = d.products.filter(p => p && typeof p === "object").map((p, i) => { let id = String(p.id || "item" + i).replace(/[^\w-]/g, "") || "item" + i; while (seen.has(id)) id += "x"; seen.add(id); return {...p, id}; });
+  S.data = d; S.version = +r.headers.get("x-version") || 0; render(); setDirty(false);
 }
 function validate() {
   const errs = []; const mark = (s, i, k) => { const el = document.querySelector(`[data-s="${s}"][data-i="${i}"][data-k="${k}"]`); if (el) el.classList.add("err"); };
@@ -387,158 +357,85 @@ async function save() {
   if (S.busy || !S.dirty) return;
   const errs = validate();
   if (errs.length) { toast(errs.slice(0, 4).join("\n"), true); const el = document.querySelector(".err"); if (el) { const d = el.closest("details"); if (d) { d.open = true; S.open.add(d.dataset.id); } el.focus(); } return; }
-  for (const k of ["freeShippingOver","shippingFee","ceramicExtraPercent"]) if (S.data.shop[k] === "") S.data.shop[k] = 0;
+  for (const k of ["freeShippingOver","shippingFee","ceramicExtraPercent"]) { const v = S.data.shop[k]; if (v === "") S.data.shop[k] = 0; else if (v !== undefined) S.data.shop[k] = +v; }
   S.data.products.forEach(p => p.price = Math.round(+p.price));
   setBusy(true, "저장하는 중…");
   try {
-    const r = await gh(repoPath("/contents/store.json"), {method:"PUT", body:{message:"관리 화면에서 가게 정보 수정", content:b64enc(JSON.stringify(S.data, null, 2) + "\n"), sha:S.sha, branch:S.branch}});
-    S.sha = r.content.sha;
+    const {j} = await api("store", {method:"PUT", json:{baseVersion:S.version, data:S.data}});
+    S.version = j.version;
     setBusy(false); setDirty(false);
-    toast("저장했습니다. 1–2분 뒤 사이트에 반영됩니다.");
-  } catch (err) { setBusy(false); toast(explain(err, true), true); }
+    toast("저장했습니다. 사이트를 새로고침하면 바로 보입니다.");
+  } catch (err) { setBusy(false); if (S.data) toast(err.message, true); }
 }
 $("save").onclick = save;
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "s" && S.data) { e.preventDefault(); save(); } });
 $("reload").onclick = async () => {
-  if (S.dirty && !confirm("저장하지 않은 변경 사항을 버리고 GitHub에 저장된 내용을 다시 불러올까요?")) return;
+  if (S.dirty && !confirm("저장하지 않은 변경 사항을 버리고 저장된 내용을 다시 불러올까요?")) return;
   setBusy(true, "불러오는 중…");
-  try { await load(); setBusy(false); toast("최신 내용을 불러왔습니다."); } catch (err) { setBusy(false); toast(explain(err), true); }
+  try {
+    const {j: me} = await api("me");
+    if (!me.user) { setBusy(false); S.data = null; setDirty(false); return showLogin("로그인이 끝났습니다. 다시 로그인해 주세요."); }
+    await load(); setBusy(false); toast("최신 내용을 불러왔습니다.");
+  } catch (err) { setBusy(false); if (S.data) toast(err.message, true); }
 };
 window.addEventListener("beforeunload", e => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
-/* ---------- admin password: the GitHub token is stored in the repo, locked with the password ---------- */
-const KEY_FILE = "admin-key.json", ITER = 600000, MIN_PW = 10;
-const u8b64 = u => { let s = ""; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
-const b64u8 = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
-async function deriveKey(pw, salt, iter) {
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw.normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:iter, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["encrypt", "decrypt"]);
-}
-async function seal(pw, payload) {
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, await deriveKey(pw, salt, ITER), new TextEncoder().encode(JSON.stringify(payload)));
-  return {v:1, kdf:"PBKDF2-SHA256", iter:ITER, salt:u8b64(salt), iv:u8b64(iv), data:u8b64(new Uint8Array(ct))};
-}
-async function unseal(pw, box) {
-  const iter = +box.iter;
-  if (!(iter >= 100000 && iter <= 5000000) || !box.salt || !box.iv || !box.data) throw Object.assign(new Error("관리자 로그인 설정 파일이 손상되었습니다. ‘다시 설정하기’를 해 주세요."), {status:-1});
-  const key = await deriveKey(pw, b64u8(box.salt), iter);
-  let out; try { out = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64u8(box.iv)}, key, b64u8(box.data)); }
-  catch (e) { throw Object.assign(new Error("비밀번호가 틀렸습니다."), {status:-1}); }
-  return JSON.parse(new TextDecoder().decode(out));
-}
-// returns the stored box, or null when no admin password has been set up yet
-async function fetchBox() {
-  const t = S.token; S.token = "";
-  try {
-    const f = await gh(repoPath(`/contents/${KEY_FILE}?ref=${encodeURIComponent(S.branch)}`));
-    return JSON.parse(b64dec(f.content));
-  } catch (e) {
-    if (e.status === 404) return null;
-    for (const u of [rawUrl(KEY_FILE), KEY_FILE]) {   // API limit reached etc. → try the plain file
-      try { const r = await fetch(u + "?t=" + Date.now(), {cache:"no-store"}); if (r.status === 404) return null; if (r.ok) return await r.json(); } catch(e2) {}
-    }
-    throw e;
-  } finally { S.token = t; }
-}
-async function writeBox(pw, message) {
-  const box = await seal(pw, {token:S.token, repo:S.owner + "/" + S.name});
-  let sha; try { sha = (await gh(repoPath(`/contents/${KEY_FILE}?ref=${encodeURIComponent(S.branch)}`))).sha; } catch (e) { if (e.status !== 404) throw e; }
-  await gh(repoPath(`/contents/${KEY_FILE}`), {method:"PUT", body:{message, content:b64enc(JSON.stringify(box, null, 2) + "\n"), branch:S.branch, ...(sha ? {sha} : {})}});
-}
-const pwProblem = (a, b) => a.length < MIN_PW ? `비밀번호는 ${MIN_PW}자 이상으로 정해 주세요.` : a !== b ? "두 비밀번호가 서로 다릅니다." : "";
-
 /* ---------- login ---------- */
-function detectRepo() {
-  const q = new URLSearchParams(location.search).get("repo");
-  if (q && /^[\w.-]+\/[\w.-]+$/.test(q)) return q;
-  const saved = store.get(REPO_KEY); if (/^[\w.-]+\/[\w.-]+$/.test(saved)) return saved;
-  const m = location.hostname.match(/^([\w-]+)\.github\.io$/i);
-  if (m) { const seg = location.pathname.split("/").filter(Boolean)[0]; return m[1] + "/" + (seg && !/\.html?$/i.test(seg) ? seg : location.hostname); }
-  return DEFAULT_REPO;
-}
 const SCREENS = ["checking", "login", "setup", "editor", "bar", "logout", "chpw"];
 function show(...ids) { for (const id of SCREENS) $(id).hidden = !ids.includes(id); }
-function setRepo(repo) { const [o, n] = repo.split("/"); S.owner = o; S.name = n; $("repo").value = repo; $("repoHint").textContent = n; }
-function showLogin(msg) { show("login"); $("loginMsg").textContent = msg || ""; $("pw").value = ""; $("pw").focus(); }
-function showSetup(first, msg) {
-  show("setup");
-  $("setupTitle").textContent = first ? "관리자 로그인 설정 (처음 한 번만)" : "관리자 로그인 다시 설정";
-  $("toLoginWrap").hidden = first; $("setupMsg").textContent = msg || "";
-}
-// checks the token can reach the repo
-async function connect(token, repo) {
-  setRepo(repo); S.token = token;
-  const info = await gh(repoPath(""));
-  if (info.permissions && info.permissions.push === false) throw Object.assign(new Error(""), {status:403});
-  S.branch = info.default_branch || "main";
-}
-async function enter(remember) {
+function showLogin(msg) { show("login"); $("loginMsg").textContent = msg || ""; $("pw").value = ""; ($("user").value ? $("pw") : $("user")).focus(); }
+const pwProblem = (a, b) => a.length < MIN_PW ? `비밀번호는 ${MIN_PW}자 이상으로 정해 주세요.` : a !== b ? "두 비밀번호가 서로 다릅니다." : "";
+async function enter(user) {
+  S.user = user; $("chUser").value = user;
   await load();
-  if (remember !== null) { store.del(TOKEN_KEY); store.set(TOKEN_KEY, S.token, remember); store.set(REPO_KEY, S.owner + "/" + S.name, remember); }
   show("editor", "bar", "logout", "chpw");
 }
-
-$("pwForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  $("pwBtn").disabled = true; $("loginMsg").textContent = ""; $("pwBtn").textContent = "확인 중…";
-  try {
-    const box = await fetchBox();
-    if (!box) return showSetup(true);
-    const p = await unseal($("pw").value, box);
-    try { await connect(p.token, p.repo || S.owner + "/" + S.name); }
-    catch (err) { if (err.status === 401) throw Object.assign(new Error("비밀번호는 맞지만 GitHub 열쇠(토큰)의 사용 기간이 끝났습니다.\n아래 ‘다시 설정하기’에서 새 토큰으로 설정해 주세요."), {status:-1}); throw err; }
-    await enter($("remember").checked);
-    $("pw").value = "";
-  } catch (err) { S.token = ""; $("loginMsg").textContent = err.status === -1 ? err.message : explain(err); }
-  finally { $("pwBtn").disabled = false; $("pwBtn").textContent = "로그인"; }
+async function busyForm(btn, label, fn) {
+  const t = btn.textContent; btn.disabled = true; btn.textContent = label;
+  try { await fn(); } finally { btn.disabled = false; btn.textContent = t; }
+}
+$("loginForm").addEventListener("submit", e => { e.preventDefault(); $("loginMsg").textContent = "";
+  busyForm($("loginBtn"), "확인 중…", async () => {
+    try {
+      const {j} = await api("login", {method:"POST", json:{user:$("user").value, password:$("pw").value, remember:$("remember").checked}});
+      $("pw").value = ""; await enter(j.user);
+    } catch (err) { $("loginMsg").textContent = err.message; }
+  });
 });
-
-$("setupForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const token = $("token").value.trim(), repo = $("repo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/+$/, "");
-  const bad = !/^[\w.-]+\/[\w.-]+$/.test(repo) ? "저장소는 ‘아이디/저장소이름’ 형식으로 적어 주세요." : pwProblem($("npw").value, $("npw2").value);
-  if (bad) { $("setupMsg").textContent = bad; return; }
-  $("setupBtn").disabled = true; $("setupMsg").textContent = ""; $("setupBtn").textContent = "설정하는 중…";
-  try {
-    await connect(token, repo);
-    await writeBox($("npw").value, "관리자 로그인 설정");
-    await enter(false);
-    $("token").value = $("npw").value = $("npw2").value = "";
-    toast("설정을 마쳤습니다. 다음부터는 관리자 비밀번호만으로 로그인합니다.");
-  } catch (err) { S.token = ""; $("setupMsg").textContent = err.status === -1 ? err.message : explain(err); }
-  finally { $("setupBtn").disabled = false; $("setupBtn").textContent = "설정하고 로그인"; }
+$("setupForm").addEventListener("submit", e => { e.preventDefault();
+  const bad = !/^[A-Za-z0-9_.-]{3,32}$/.test($("nuser").value.trim()) ? "아이디는 영문·숫자로 3~32자로 정해 주세요." : pwProblem($("npw").value, $("npw2").value);
+  $("setupMsg").textContent = bad; if (bad) return;
+  busyForm($("setupBtn"), "만드는 중…", async () => {
+    try {
+      const {j} = await api("setup", {method:"POST", json:{code:$("code").value, user:$("nuser").value.trim(), password:$("npw").value}});
+      $("code").value = $("npw").value = $("npw2").value = ""; await enter(j.user);
+      toast("관리자 계정을 만들었습니다. 다음부터는 아이디와 비밀번호로 로그인합니다.");
+    } catch (err) { $("setupMsg").textContent = err.message; if (err.status === 409) setTimeout(() => showLogin(err.message), 1500); }
+  });
 });
-$("toSetup").onclick = e => { e.preventDefault(); showSetup(false); };
-$("toLogin").onclick = e => { e.preventDefault(); showLogin(); };
-
-$("chpw").onclick = () => { $("cpw").value = $("cpw2").value = ""; $("cpwMsg").textContent = ""; $("pwDlg").showModal(); };
+$("chpw").onclick = () => { $("opw").value = $("cpw").value = $("cpw2").value = ""; $("cpwMsg").textContent = ""; $("pwDlg").showModal(); };
 $("cpwCancel").onclick = () => $("pwDlg").close();
-$("chForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const bad = pwProblem($("cpw").value, $("cpw2").value);
-  if (bad) { $("cpwMsg").textContent = bad; return; }
-  $("cpwOk").disabled = true; $("cpwOk").textContent = "바꾸는 중…";
-  try { await writeBox($("cpw").value, "관리자 비밀번호 변경"); $("pwDlg").close(); toast("비밀번호를 바꿨습니다. 다른 기기에는 몇 분 뒤부터 적용됩니다."); }
-  catch (err) { $("cpwMsg").textContent = explain(err); }
-  finally { $("cpwOk").disabled = false; $("cpwOk").textContent = "변경"; }
+$("chForm").addEventListener("submit", e => { e.preventDefault();
+  const bad = pwProblem($("cpw").value, $("cpw2").value); $("cpwMsg").textContent = bad; if (bad) return;
+  busyForm($("cpwOk"), "바꾸는 중…", async () => {
+    try { await api("password", {method:"POST", json:{current:$("opw").value, next:$("cpw").value}}); $("pwDlg").close(); toast("비밀번호를 바꿨습니다. 다른 기기에서는 다시 로그인해야 합니다."); }
+    catch (err) { $("cpwMsg").textContent = err.message; }
+  });
 });
-
-$("logout").onclick = () => {
+$("logout").onclick = async () => {
   if (S.dirty && !confirm("저장하지 않은 변경 사항이 있습니다. 그래도 로그아웃할까요?")) return;
-  store.del(TOKEN_KEY); S.token = ""; S.data = null; setDirty(false); showLogin("로그아웃했습니다.");
+  try { await api("logout", {method:"POST"}); } catch(e) {}
+  S.data = null; setDirty(false); showLogin("로그아웃했습니다.");
 };
 
 (async () => {
-  setRepo(detectRepo());
-  if (!window.crypto || !crypto.subtle) { show("login"); $("loginMsg").textContent = "이 브라우저에서는 관리 화면을 쓸 수 없습니다. 최신 크롬·사파리·엣지로 열어 주세요."; return; }
-  const t = store.get(TOKEN_KEY);
-  if (t) {
-    try { await connect(t, S.owner + "/" + S.name); await enter(null); return; }
-    catch (err) { S.token = ""; if (err.status === 401) store.del(TOKEN_KEY); }
-  }
-  try { (await fetchBox()) ? showLogin() : showSetup(true); }
-  catch (err) { showLogin(explain(err)); }
+  try {
+    const {j} = await api("me");
+    if (j.user) await enter(j.user);
+    else if (j.ready) showLogin();
+    else if (j.setupCode) show("setup");
+    else showLogin("관리자 계정이 아직 준비되지 않았습니다.");
+  } catch (err) { showLogin(err.message); }
 })();
 }
 </script>
