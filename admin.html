@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src 'self' data: blob: https://raw.githubusercontent.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; img-src 'self' data: blob: https://raw.githubusercontent.com; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>관리 화면</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M14 14C8 13 5 8 6 4c5 0 8 4 8 10zM14 14c1-6 5-9 9-8 0 5-4 8-9 8z' fill='%237fbf7a'/%3E%3Cpath d='M6 15h16l-2.5 11h-11z' fill='%23c8693f'/%3E%3C/svg%3E">
@@ -74,38 +74,67 @@ details.pc[open]>summary::after{content:"접기"}
 #toast.bad{background:var(--bad);color:#fff}
 .empty{color:var(--mute);text-align:center;padding:24px}
 [hidden]{display:none!important}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:22px;width:min(92vw,440px)}
+dialog::backdrop{background:#0008}
 </style>
 </head>
 <body>
 <header class="top">
   <b>🌿 화분가게 관리</b>
   <a href="./" target="_blank" rel="noopener">사이트 보기</a>
+  <button id="chpw" type="button" hidden>비밀번호 변경</button>
   <button id="logout" type="button" hidden>로그아웃</button>
 </header>
+<dialog id="pwDlg" aria-label="관리자 비밀번호 변경">
+  <form id="chForm">
+    <h2 style="font-size:20px;margin-bottom:14px">관리자 비밀번호 변경</h2>
+    <input type="text" name="username" value="admin" autocomplete="username" hidden>
+    <div class="f">
+      <label class="fl w">새 비밀번호 <small>10자 이상</small><input id="cpw" type="password" autocomplete="new-password"></label>
+      <label class="fl w">다시 입력<input id="cpw2" type="password" autocomplete="new-password"></label>
+    </div>
+    <p class="msg" id="cpwMsg"></p>
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" type="submit" id="cpwOk">변경</button><button class="btn ghost" type="button" id="cpwCancel">취소</button></div>
+  </form>
+</dialog>
 
 <main>
+  <p class="lead" id="checking" style="text-align:center;padding:40px 0">불러오는 중…</p>
+
   <section id="login" class="panel" hidden>
-    <h2>로그인</h2>
-    <p class="lead">GitHub 토큰으로 로그인합니다. 토큰은 이 브라우저에만 저장되고 GitHub 말고는 어디에도 보내지 않습니다.</p>
-    <details>
-      <summary style="cursor:pointer;font-weight:600">토큰 만드는 방법 (처음 한 번만)</summary>
-      <ol class="steps">
-        <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기 페이지</a>를 엽니다. (GitHub 로그인 필요)</li>
-        <li><b>Token name</b>에 아무 이름(예: <code>화분가게 관리</code>)을 적고, <b>Expiration</b>에서 사용 기간을 고릅니다.</li>
-        <li><b>Repository access</b>에서 <b>Only select repositories</b>를 누르고 <b id="repoHint">plant-shop</b> 저장소만 고릅니다.</li>
-        <li><b>Permissions → Repository permissions → Contents</b>를 <b>Read and write</b>로 바꿉니다.</li>
-        <li>맨 아래 <b>Generate token</b>을 누르고, 나온 토큰(<code>github_pat_</code>로 시작)을 복사해 아래에 붙여 넣습니다.</li>
-      </ol>
-    </details>
-    <form id="loginForm" style="margin-top:16px">
-      <div class="f">
-        <label class="fl w">토큰<input id="token" type="password" autocomplete="off" spellcheck="false" required placeholder="github_pat_…"></label>
-        <label class="fl w">저장소 <small>보통은 그대로 두세요</small><input id="repo" type="text" autocomplete="off" spellcheck="false" required></label>
-      </div>
+    <h2>관리자 로그인</h2>
+    <form id="pwForm" style="margin-top:14px">
+      <input type="text" name="username" value="admin" autocomplete="username" hidden>
+      <div class="f"><label class="fl w">관리자 비밀번호<input id="pw" type="password" autocomplete="current-password" required></label></div>
       <label class="chk"><input id="remember" type="checkbox"> 이 기기에서 로그인 유지 (내 기기에서만 켜세요)</label>
-      <button class="btn" type="submit" id="loginBtn">로그인</button>
+      <button class="btn" type="submit" id="pwBtn">로그인</button>
       <p class="msg" id="loginMsg"></p>
     </form>
+    <p style="margin:20px 0 0;font-size:14px"><a href="#" id="toSetup">비밀번호를 잊었거나 로그인이 안 되나요? 다시 설정하기</a></p>
+  </section>
+
+  <section id="setup" class="panel" hidden>
+    <h2 id="setupTitle">관리자 로그인 설정 (처음 한 번만)</h2>
+    <p class="lead">GitHub에서 관리용 열쇠(토큰)를 한 번 만들어 붙여 넣고, 앞으로 쓸 관리자 비밀번호를 정합니다. 그다음부터는 어느 기기에서든 <b>비밀번호만으로</b> 로그인합니다.</p>
+    <ol class="steps">
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기 페이지</a>를 엽니다. (GitHub 로그인 필요)</li>
+      <li><b>Token name</b>에 아무 이름(예: <code>화분가게 관리</code>)을 적고, <b>Expiration</b>에서 사용 기간을 고릅니다. 기간이 끝나면 이 설정을 한 번 더 하면 됩니다.</li>
+      <li><b>Repository access</b>에서 <b>Only select repositories</b>를 누르고 <b id="repoHint">plant-shop</b> 저장소만 고릅니다.</li>
+      <li><b>Permissions → Repository permissions → Contents</b>를 <b>Read and write</b>로 바꿉니다.</li>
+      <li>맨 아래 <b>Generate token</b>을 누르고, 나온 토큰(<code>github_pat_</code>로 시작)을 복사해 아래에 붙여 넣습니다.</li>
+    </ol>
+    <form id="setupForm">
+      <input type="text" name="username" value="admin" autocomplete="username" hidden>
+      <div class="f">
+        <label class="fl w">GitHub 토큰<input id="token" type="password" autocomplete="off" spellcheck="false" required placeholder="github_pat_…"></label>
+        <label class="fl">새 관리자 비밀번호 <small>10자 이상. 문장처럼 길게 만들면 안전합니다</small><input id="npw" type="password" autocomplete="new-password" required></label>
+        <label class="fl">비밀번호 다시 입력 <small>&nbsp;</small><input id="npw2" type="password" autocomplete="new-password" required></label>
+        <label class="fl w">저장소 <small>보통은 그대로 두세요</small><input id="repo" type="text" autocomplete="off" spellcheck="false" required></label>
+      </div>
+      <button class="btn" type="submit" id="setupBtn" style="margin-top:16px">설정하고 로그인</button>
+      <p class="msg" id="setupMsg"></p>
+    </form>
+    <p style="margin:20px 0 0;font-size:14px" id="toLoginWrap"><a href="#" id="toLogin">비밀번호 로그인으로 돌아가기</a></p>
   </section>
 
   <div id="editor" hidden>
@@ -182,7 +211,7 @@ async function gh(path, {method = "GET", body} = {}) {
   let r;
   try {
     r = await fetch(API + path, {method, cache:"no-store", body: body ? JSON.stringify(body) : undefined,
-      headers: {"Accept":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28", "Authorization":"Bearer " + S.token, ...(body ? {"Content-Type":"application/json"} : {})}});
+      headers: {"Accept":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28", ...(S.token ? {"Authorization":"Bearer " + S.token} : {}), ...(body ? {"Content-Type":"application/json"} : {})}});
   } catch (e) { throw Object.assign(new Error("인터넷 연결을 확인해 주세요."), {status:0}); }
   let j = null; try { j = await r.json(); } catch(e) {}
   if (!r.ok) throw Object.assign(new Error((j && j.message) || ("HTTP " + r.status)), {status:r.status});
@@ -377,6 +406,48 @@ $("reload").onclick = async () => {
 };
 window.addEventListener("beforeunload", e => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
+/* ---------- admin password: the GitHub token is stored in the repo, locked with the password ---------- */
+const KEY_FILE = "admin-key.json", ITER = 600000, MIN_PW = 10;
+const u8b64 = u => { let s = ""; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
+const b64u8 = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+async function deriveKey(pw, salt, iter) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw.normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:iter, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["encrypt", "decrypt"]);
+}
+async function seal(pw, payload) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, await deriveKey(pw, salt, ITER), new TextEncoder().encode(JSON.stringify(payload)));
+  return {v:1, kdf:"PBKDF2-SHA256", iter:ITER, salt:u8b64(salt), iv:u8b64(iv), data:u8b64(new Uint8Array(ct))};
+}
+async function unseal(pw, box) {
+  const iter = +box.iter;
+  if (!(iter >= 100000 && iter <= 5000000) || !box.salt || !box.iv || !box.data) throw Object.assign(new Error("관리자 로그인 설정 파일이 손상되었습니다. ‘다시 설정하기’를 해 주세요."), {status:-1});
+  const key = await deriveKey(pw, b64u8(box.salt), iter);
+  let out; try { out = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64u8(box.iv)}, key, b64u8(box.data)); }
+  catch (e) { throw Object.assign(new Error("비밀번호가 틀렸습니다."), {status:-1}); }
+  return JSON.parse(new TextDecoder().decode(out));
+}
+// returns the stored box, or null when no admin password has been set up yet
+async function fetchBox() {
+  const t = S.token; S.token = "";
+  try {
+    const f = await gh(repoPath(`/contents/${KEY_FILE}?ref=${encodeURIComponent(S.branch)}`));
+    return JSON.parse(b64dec(f.content));
+  } catch (e) {
+    if (e.status === 404) return null;
+    for (const u of [rawUrl(KEY_FILE), KEY_FILE]) {   // API limit reached etc. → try the plain file
+      try { const r = await fetch(u + "?t=" + Date.now(), {cache:"no-store"}); if (r.status === 404) return null; if (r.ok) return await r.json(); } catch(e2) {}
+    }
+    throw e;
+  } finally { S.token = t; }
+}
+async function writeBox(pw, message) {
+  const box = await seal(pw, {token:S.token, repo:S.owner + "/" + S.name});
+  let sha; try { sha = (await gh(repoPath(`/contents/${KEY_FILE}?ref=${encodeURIComponent(S.branch)}`))).sha; } catch (e) { if (e.status !== 404) throw e; }
+  await gh(repoPath(`/contents/${KEY_FILE}`), {method:"PUT", body:{message, content:b64enc(JSON.stringify(box, null, 2) + "\n"), branch:S.branch, ...(sha ? {sha} : {})}});
+}
+const pwProblem = (a, b) => a.length < MIN_PW ? `비밀번호는 ${MIN_PW}자 이상으로 정해 주세요.` : a !== b ? "두 비밀번호가 서로 다릅니다." : "";
+
 /* ---------- login ---------- */
 function detectRepo() {
   const q = new URLSearchParams(location.search).get("repo");
@@ -386,41 +457,88 @@ function detectRepo() {
   if (m) { const seg = location.pathname.split("/").filter(Boolean)[0]; return m[1] + "/" + (seg && !/\.html?$/i.test(seg) ? seg : location.hostname); }
   return DEFAULT_REPO;
 }
-function showLogin(msg) {
-  $("editor").hidden = $("bar").hidden = $("logout").hidden = true; $("login").hidden = false;
-  $("loginMsg").textContent = msg || "";
+const SCREENS = ["checking", "login", "setup", "editor", "bar", "logout", "chpw"];
+function show(...ids) { for (const id of SCREENS) $(id).hidden = !ids.includes(id); }
+function setRepo(repo) { const [o, n] = repo.split("/"); S.owner = o; S.name = n; $("repo").value = repo; $("repoHint").textContent = n; }
+function showLogin(msg) { show("login"); $("loginMsg").textContent = msg || ""; $("pw").value = ""; $("pw").focus(); }
+function showSetup(first, msg) {
+  show("setup");
+  $("setupTitle").textContent = first ? "관리자 로그인 설정 (처음 한 번만)" : "관리자 로그인 다시 설정";
+  $("toLoginWrap").hidden = first; $("setupMsg").textContent = msg || "";
 }
-async function login(token, repo, remember) {
-  const [o, n] = repo.split("/"); S.owner = o; S.name = n; S.token = token;
+// checks the token can reach the repo
+async function connect(token, repo) {
+  setRepo(repo); S.token = token;
   const info = await gh(repoPath(""));
   if (info.permissions && info.permissions.push === false) throw Object.assign(new Error(""), {status:403});
   S.branch = info.default_branch || "main";
-  await load();
-  if (remember !== null) { store.del(TOKEN_KEY); store.set(TOKEN_KEY, token, remember); store.set(REPO_KEY, repo, remember); }
-  $("login").hidden = true; $("editor").hidden = $("bar").hidden = $("logout").hidden = false;
-  $("token").value = "";
 }
-$("loginForm").addEventListener("submit", async e => {
+async function enter(remember) {
+  await load();
+  if (remember !== null) { store.del(TOKEN_KEY); store.set(TOKEN_KEY, S.token, remember); store.set(REPO_KEY, S.owner + "/" + S.name, remember); }
+  show("editor", "bar", "logout", "chpw");
+}
+
+$("pwForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("pwBtn").disabled = true; $("loginMsg").textContent = ""; $("pwBtn").textContent = "확인 중…";
+  try {
+    const box = await fetchBox();
+    if (!box) return showSetup(true);
+    const p = await unseal($("pw").value, box);
+    try { await connect(p.token, p.repo || S.owner + "/" + S.name); }
+    catch (err) { if (err.status === 401) throw Object.assign(new Error("비밀번호는 맞지만 GitHub 열쇠(토큰)의 사용 기간이 끝났습니다.\n아래 ‘다시 설정하기’에서 새 토큰으로 설정해 주세요."), {status:-1}); throw err; }
+    await enter($("remember").checked);
+    $("pw").value = "";
+  } catch (err) { S.token = ""; $("loginMsg").textContent = err.status === -1 ? err.message : explain(err); }
+  finally { $("pwBtn").disabled = false; $("pwBtn").textContent = "로그인"; }
+});
+
+$("setupForm").addEventListener("submit", async e => {
   e.preventDefault();
   const token = $("token").value.trim(), repo = $("repo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/+$/, "");
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { $("loginMsg").textContent = "저장소는 ‘아이디/저장소이름’ 형식으로 적어 주세요."; return; }
-  $("loginBtn").disabled = true; $("loginMsg").textContent = "";
-  try { await login(token, repo, $("remember").checked); }
-  catch (err) { S.token = ""; $("loginMsg").textContent = err.status === -1 ? err.message : explain(err); }
-  $("loginBtn").disabled = false;
+  const bad = !/^[\w.-]+\/[\w.-]+$/.test(repo) ? "저장소는 ‘아이디/저장소이름’ 형식으로 적어 주세요." : pwProblem($("npw").value, $("npw2").value);
+  if (bad) { $("setupMsg").textContent = bad; return; }
+  $("setupBtn").disabled = true; $("setupMsg").textContent = ""; $("setupBtn").textContent = "설정하는 중…";
+  try {
+    await connect(token, repo);
+    await writeBox($("npw").value, "관리자 로그인 설정");
+    await enter(false);
+    $("token").value = $("npw").value = $("npw2").value = "";
+    toast("설정을 마쳤습니다. 다음부터는 관리자 비밀번호만으로 로그인합니다.");
+  } catch (err) { S.token = ""; $("setupMsg").textContent = err.status === -1 ? err.message : explain(err); }
+  finally { $("setupBtn").disabled = false; $("setupBtn").textContent = "설정하고 로그인"; }
 });
+$("toSetup").onclick = e => { e.preventDefault(); showSetup(false); };
+$("toLogin").onclick = e => { e.preventDefault(); showLogin(); };
+
+$("chpw").onclick = () => { $("cpw").value = $("cpw2").value = ""; $("cpwMsg").textContent = ""; $("pwDlg").showModal(); };
+$("cpwCancel").onclick = () => $("pwDlg").close();
+$("chForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const bad = pwProblem($("cpw").value, $("cpw2").value);
+  if (bad) { $("cpwMsg").textContent = bad; return; }
+  $("cpwOk").disabled = true; $("cpwOk").textContent = "바꾸는 중…";
+  try { await writeBox($("cpw").value, "관리자 비밀번호 변경"); $("pwDlg").close(); toast("비밀번호를 바꿨습니다. 다른 기기에는 몇 분 뒤부터 적용됩니다."); }
+  catch (err) { $("cpwMsg").textContent = explain(err); }
+  finally { $("cpwOk").disabled = false; $("cpwOk").textContent = "변경"; }
+});
+
 $("logout").onclick = () => {
   if (S.dirty && !confirm("저장하지 않은 변경 사항이 있습니다. 그래도 로그아웃할까요?")) return;
   store.del(TOKEN_KEY); S.token = ""; S.data = null; setDirty(false); showLogin("로그아웃했습니다.");
 };
 
 (async () => {
-  const repo = detectRepo();
-  $("repo").value = repo; $("repoHint").textContent = repo.split("/")[1];
+  setRepo(detectRepo());
+  if (!window.crypto || !crypto.subtle) { show("login"); $("loginMsg").textContent = "이 브라우저에서는 관리 화면을 쓸 수 없습니다. 최신 크롬·사파리·엣지로 열어 주세요."; return; }
   const t = store.get(TOKEN_KEY);
-  if (!t) return showLogin();
-  try { await login(t, repo, null); }
-  catch (err) { if (err.status === 401) store.del(TOKEN_KEY); showLogin(err.status === -1 ? err.message : explain(err)); }
+  if (t) {
+    try { await connect(t, S.owner + "/" + S.name); await enter(null); return; }
+    catch (err) { S.token = ""; if (err.status === 401) store.del(TOKEN_KEY); }
+  }
+  try { (await fetchBox()) ? showLogin() : showSetup(true); }
+  catch (err) { showLogin(explain(err)); }
 })();
 }
 </script>
