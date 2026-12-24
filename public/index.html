@@ -349,7 +349,7 @@ $("grid").addEventListener("click",e=>{const b=e.target.closest("[data-open]");i
 let cur={id:null,k:"terra",q:1};
 function drawPd(){const p=P.find(x=>x.id===cur.id);
   $("pdBody").innerHTML=`<div class="pd"><div class="art">${art(p,cur.k)}</div><div><h3>${esc(p.n)}</h3><p style="color:var(--mute);margin:8px 0 0">${esc(p.cat)}${p.d?" · "+esc(p.d):""}</p><p>${esc(p.txt)}</p>
-  <div hidden><div><b>빛</b>${esc(p.light)}</div><div><b>물</b>${esc(p.water)}</div></div>
+  ${p.light!=="-"||p.water!=="-"?`<div class="care"><div><b>빛</b>${esc(p.light)}</div><div><b>물 주기</b>${esc(p.water)}</div></div>`:""}
   <div class="lbl">화분</div><div class="opts" id="kopt">${Object.entries(POT).map(([k,v])=>`<label><input type="radio" name="pot" value="${k}" ${k===cur.k?"checked":""}><span class="sw" style="width:22px;height:22px;background:${v.c[0]}"></span>${v.n}</label>`).join("")}</div>
   <div class="lbl">수량</div><div class="qty" style="margin-top:6px"><button id="qm" aria-label="수량 줄이기">−</button><span>${cur.q}</span><button id="qp" aria-label="수량 늘리기">+</button></div>
   <div class="big">${won(price(p,cur.k)*cur.q)}</div><button class="btn" id="addBtn" style="width:100%">장바구니에 담기</button><p class="note">${p.photo?"사진 속 화분과 고르신 화분은 다를 수 있어요. 살아 있는 식물이라 잎 모양과 크기가 조금씩 달라요.":"연출 이미지로 실제 식물과 화분은 다를 수 있어요."}</p></div></div>`;
