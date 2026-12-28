@@ -7,7 +7,10 @@
 //   img:<id>       사진 (metadata.type)
 //   setup_code     처음 관리자 계정을 만들 때만 쓰는 코드 (계정을 만들면 지워짐)
 //                  비밀 값 SETUP_CODE 로 넣어도 됩니다
+//   passkeys       등록한 기기(지문·얼굴 로그인)의 공개 키 목록 — passkey.js
+//   pku:<챌린지>   한 번 쓴 패스키 로그인 요청 (잠깐 보관)
 
+import * as passkey from "./passkey.js";
 const ITER = 100000;                       // Workers의 PBKDF2 최대 반복 횟수
 const LONG_TTL = 60 * 60 * 24 * 30;        // 로그인 유지: 30일
 const SHORT_TTL = 60 * 60 * 12;            // 기본: 12시간
@@ -132,7 +135,8 @@ export async function handleApi(req, env, path) {
       }
       case "GET /me": {
         const [admin, me, code] = await Promise.all([env.STORE.get("admin", "json"), currentAdmin(req, env), setupCode(env)]);
-        return json({ready: !!admin, user: me ? me.user : null, setupCode: !!code});
+        const keys = admin ? await passkey.listKeys(env) : [];
+        return json({ready: !!admin, user: me ? me.user : null, setupCode: !!code, passkey: keys.length > 0});
       }
       case "POST /setup": {
         const ip = ipOf(req);
@@ -151,6 +155,7 @@ export async function handleApi(req, env, path) {
         const admin = await makeAdmin(user, b.password, 1);
         await env.STORE.put("admin", JSON.stringify(admin));
         await env.STORE.delete("setup_code");
+        await env.STORE.delete("passkeys");   // 계정을 새로 만들면 예전 기기 등록도 지움
         return json({user}, 200, {"Set-Cookie": await newSession(env, admin, !!b.remember)});
       }
       case "POST /login": {
@@ -186,6 +191,38 @@ export async function handleApi(req, env, path) {
         await env.STORE.put("admin", JSON.stringify(next));
         return json({ok: true}, 200, {"Set-Cookie": await newSession(env, next, false)});
       }
+      case "POST /passkey/login/options": {
+        const admin = await env.STORE.get("admin", "json");
+        if (!admin) throw new HttpError(409, "아직 관리자 계정이 없습니다.");
+        await checkLimit(env, "login", ipOf(req));
+        return json(await passkey.loginOptions(req, env, admin));
+      }
+      case "POST /passkey/login": {
+        const ip = ipOf(req);
+        await checkLimit(env, "login", ip);
+        const admin = await env.STORE.get("admin", "json");
+        if (!admin) throw new HttpError(409, "아직 관리자 계정이 없습니다.");
+        try { await passkey.login(req, env, admin, await body(req)); }
+        catch (e) { if (e instanceof passkey.PasskeyError && e.status === 401) await addFail(env, "login", ip); throw e; }
+        await env.STORE.delete(`rl:login:${ip}`);
+        return json({user: admin.user}, 200, {"Set-Cookie": await newSession(env, admin, true)});
+      }
+      case "GET /passkeys": {
+        await requireAdmin(req, env);
+        return json((await passkey.listKeys(env)).map(k => ({id: k.id, name: k.name, created: k.created, last: k.last || null})));
+      }
+      case "POST /passkey/register/options": {
+        return json(await passkey.registerOptions(req, env, await requireAdmin(req, env)));
+      }
+      case "POST /passkey/register": {
+        const admin = await requireAdmin(req, env);
+        return json(await passkey.register(req, env, admin, await body(req)));
+      }
+      case "POST /passkey/delete": {
+        await requireAdmin(req, env);
+        await passkey.remove(env, (await body(req)).id);
+        return json({ok: true});
+      }
       case "PUT /store": {
         await requireAdmin(req, env);
         const b = await body(req);
@@ -209,7 +246,7 @@ export async function handleApi(req, env, path) {
     }
     return fail(404, "없는 주소입니다.");
   } catch (e) {
-    if (e instanceof HttpError) return fail(e.status, e.message);
+    if (e instanceof HttpError || e instanceof passkey.PasskeyError) return fail(e.status, e.message);
     return fail(500, "서버에서 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.");
   }
 }

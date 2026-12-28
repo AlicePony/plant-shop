@@ -76,11 +76,20 @@ details.pc[open]>summary::after{content:"접기"}
 [hidden]{display:none!important}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:22px;width:min(92vw,440px)}
 dialog::backdrop{background:#0008}
+.pkGo{width:100%;min-height:58px;font-size:18px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;margin:18px 0 4px}
+.or:before,.or:after{content:"";flex:1;border-top:1px solid var(--line)}
+.pkl{list-style:none;margin:12px 0;padding:0}
+.pkl li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pkl li div{flex:1;display:flex;flex-direction:column}
+.pkl li span{font-size:13px;color:var(--mute)}
+.ok{color:var(--acc);font-weight:700}
 </style>
 <body>
 <header class="top">
   <b>🌿 화분가게 관리</b>
   <a href="/" target="_blank" rel="noopener">사이트 보기</a>
+  <button id="pkSet" type="button" hidden>원터치 로그인</button>
   <button id="chpw" type="button" hidden>비밀번호 변경</button>
   <button id="logout" type="button" hidden>로그아웃</button>
 </header>
@@ -98,11 +107,25 @@ dialog::backdrop{background:#0008}
   </form>
 </dialog>
 
+<dialog id="pkDlg" aria-label="원터치 로그인 설정">
+  <h2 style="font-size:20px;margin-bottom:8px">원터치 로그인 (지문·얼굴)</h2>
+  <p class="lead" id="pkIntro">이 기기를 등록하면 다음부터는 아이디·비밀번호 없이 <b>버튼 한 번 + 지문(또는 얼굴, 화면 잠금)</b>으로 로그인됩니다. 지문 정보는 기기 밖으로 나가지 않습니다.</p>
+  <ul class="pkl" id="pkList"></ul>
+  <label class="fl" style="display:flex;flex-direction:column;gap:6px;font-size:14px">기기 이름<input id="pkName" maxlength="40" placeholder="예: 내 아이폰" style="min-height:46px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-size:16px"></label>
+  <p class="msg" id="pkMsg"></p>
+  <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn" type="button" id="pkAdd">이 기기 등록하기</button><button class="btn ghost" type="button" id="pkClose">닫기</button></div>
+</dialog>
+
 <main>
   <p class="lead" id="checking" style="text-align:center;padding:40px 0">불러오는 중…</p>
 
   <section id="login" class="panel" hidden>
     <h2>관리자 로그인</h2>
+    <div id="pkLogin" hidden style="margin-top:14px">
+      <button class="btn pkGo" type="button" id="pkGo">👆 지문·얼굴로 로그인</button>
+      <p class="msg" id="pkLoginMsg"></p>
+      <div class="or">또는 아이디·비밀번호로</div>
+    </div>
     <form id="loginForm" style="margin-top:14px">
       <div class="f">
         <label class="fl w">아이디<input id="user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
@@ -381,14 +404,14 @@ $("reload").onclick = async () => {
 window.addEventListener("beforeunload", e => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- login ---------- */
-const SCREENS = ["checking", "login", "setup", "editor", "bar", "logout", "chpw"];
+const SCREENS = ["checking", "login", "setup", "editor", "bar", "logout", "chpw", "pkSet"];
 function show(...ids) { for (const id of SCREENS) $(id).hidden = !ids.includes(id); }
-function showLogin(msg) { show("login"); $("loginMsg").textContent = msg || ""; $("pw").value = ""; ($("user").value ? $("pw") : $("user")).focus(); }
+function showLogin(msg) { show("login"); $("loginMsg").textContent = msg || ""; $("pkLoginMsg").textContent = ""; $("pkLogin").hidden = !(S.hasPk && PK_OK); $("pw").value = ""; if ($("pkLogin").hidden) ($("user").value ? $("pw") : $("user")).focus(); }
 const pwProblem = (a, b) => a.length < MIN_PW ? `비밀번호는 ${MIN_PW}자 이상으로 정해 주세요.` : a !== b ? "두 비밀번호가 서로 다릅니다." : "";
 async function enter(user) {
   S.user = user; $("chUser").value = user;
   await load();
-  show("editor", "bar", "logout", "chpw");
+  show("editor", "bar", "logout", "chpw", ...(PK_OK ? ["pkSet"] : []));
 }
 async function busyForm(btn, label, fn) {
   const t = btn.textContent; btn.disabled = true; btn.textContent = label;
@@ -399,6 +422,7 @@ $("loginForm").addEventListener("submit", e => { e.preventDefault(); $("loginMsg
     try {
       const {j} = await api("login", {method:"POST", json:{user:$("user").value, password:$("pw").value, remember:$("remember").checked}});
       $("pw").value = ""; await enter(j.user);
+      offerPasskey();
     } catch (err) { $("loginMsg").textContent = err.message; }
   });
 });
@@ -408,7 +432,7 @@ $("setupForm").addEventListener("submit", e => { e.preventDefault();
   busyForm($("setupBtn"), "만드는 중…", async () => {
     try {
       const {j} = await api("setup", {method:"POST", json:{code:$("code").value, user:$("nuser").value.trim(), password:$("npw").value}});
-      $("code").value = $("npw").value = $("npw2").value = ""; await enter(j.user);
+      $("code").value = $("npw").value = $("npw2").value = ""; await enter(j.user); offerPasskey();
       toast("관리자 계정을 만들었습니다. 다음부터는 아이디와 비밀번호로 로그인합니다.");
     } catch (err) { $("setupMsg").textContent = err.message; if (err.status === 409) setTimeout(() => showLogin(err.message), 1500); }
   });
@@ -422,6 +446,76 @@ $("chForm").addEventListener("submit", e => { e.preventDefault();
     catch (err) { $("cpwMsg").textContent = err.message; }
   });
 });
+/* ---------- 원터치 로그인 (패스키) ---------- */
+const PK_OK = !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+const PK_ASKED = "chorok-pk-asked";
+const toB = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const fromB = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const pkErr = (e, reg) => e.name === "NotAllowedError" ? "취소했거나 시간이 지났습니다. 다시 눌러 주세요."
+  : e.name === "InvalidStateError" ? "이 기기는 이미 등록되어 있습니다."
+  : e.name === "SecurityError" ? "이 주소에서는 지문 로그인을 쓸 수 없습니다."
+  : e.status !== undefined || e.name === "Error" ? e.message : (reg ? "이 기기에서는 등록하지 못했습니다. " : "지문 로그인에 실패했습니다. ") + "아이디·비밀번호로 로그인해 주세요.";
+function guessName() {
+  const u = navigator.userAgent;
+  return /iPhone/.test(u) ? "아이폰" : /iPad/.test(u) ? "아이패드" : /Android/.test(u) ? "안드로이드 휴대폰" : /Macintosh/.test(u) ? "맥" : /Windows/.test(u) ? "윈도우 컴퓨터" : "내 기기";
+}
+async function drawPk() {
+  $("pkList").innerHTML = '<li><span>불러오는 중…</span></li>';
+  try {
+    const {j} = await api("passkeys");
+    S.hasPk = j.length > 0;
+    $("pkList").innerHTML = j.length ? j.map(k => `<li><div><b>${esc(k.name)}</b><span>등록 ${esc(new Date(k.created).toLocaleDateString("ko-KR"))}${k.last ? " · 마지막 사용 " + esc(new Date(k.last).toLocaleDateString("ko-KR")) : ""}</span></div><button class="btn sm bad" type="button" data-pkdel="${esc(k.id)}" data-name="${esc(k.name)}">지우기</button></li>`).join("")
+      : '<li><span>아직 등록한 기기가 없습니다.</span></li>';
+  } catch (e) { $("pkList").innerHTML = `<li><span>${esc(e.message)}</span></li>`; }
+}
+function openPk(intro) {
+  $("pkMsg").textContent = ""; $("pkMsg").className = "msg"; $("pkName").value = guessName();
+  $("pkIntro").firstChild.textContent = intro ? "다음부터 더 쉽게 로그인하시겠어요? " + "이 기기를 등록하면 다음부터는 아이디·비밀번호 없이 " : "이 기기를 등록하면 다음부터는 아이디·비밀번호 없이 ";
+  drawPk(); $("pkDlg").showModal();
+}
+async function offerPasskey() {
+  if (!PK_OK || localStorage.getItem(PK_ASKED)) return;
+  try { if (!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()) return; } catch (e) { return; }
+  localStorage.setItem(PK_ASKED, "1");
+  openPk(true);
+}
+$("pkSet").onclick = () => openPk(false);
+$("pkClose").onclick = () => $("pkDlg").close();
+$("pkList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-pkdel]"); if (!b) return;
+  if (!confirm(`‘${b.dataset.name}’ 기기를 지울까요? 그 기기에서는 다시 아이디·비밀번호로 로그인해야 합니다.`)) return;
+  try { await api("passkey/delete", {method:"POST", json:{id:b.dataset.pkdel}}); toast("기기를 지웠습니다."); drawPk(); }
+  catch (err) { toast(err.message, true); }
+});
+$("pkAdd").onclick = () => busyForm($("pkAdd"), "지문을 확인해 주세요…", async () => {
+  $("pkMsg").textContent = ""; $("pkMsg").className = "msg";
+  try {
+    const {j:o} = await api("passkey/register/options", {method:"POST"});
+    const c = await navigator.credentials.create({publicKey: {
+      challenge: toB(o.challenge), rp: {id: o.rpId, name: "화분가게 관리"},
+      user: {id: toB(o.userId), name: o.userName, displayName: o.userName + " (화분가게 관리자)"},
+      pubKeyCredParams: [{type:"public-key", alg:-7}, {type:"public-key", alg:-257}],
+      authenticatorSelection: {residentKey:"required", requireResidentKey:true, userVerification:"required"},
+      excludeCredentials: o.exclude.map(id => ({type:"public-key", id: toB(id)})),
+      attestation: "none", timeout: 120000}});
+    const r = c.response, pk = r.getPublicKey && r.getPublicKey();
+    if (!pk) throw new Error("이 브라우저는 지문 로그인 등록을 지원하지 않습니다. 크롬·사파리·삼성 인터넷 최신 버전에서 해 주세요.");
+    await api("passkey/register", {method:"POST", json:{id: fromB(c.rawId), clientDataJSON: fromB(r.clientDataJSON), authenticatorData: fromB(r.getAuthenticatorData()), publicKey: fromB(pk), alg: r.getPublicKeyAlgorithm(), name: $("pkName").value}});
+    localStorage.setItem(PK_ASKED, "1");
+    $("pkMsg").className = "msg ok"; $("pkMsg").textContent = "등록했습니다! 다음부터는 ‘👆 지문·얼굴로 로그인’ 버튼만 누르면 됩니다.";
+    drawPk();
+  } catch (err) { $("pkMsg").textContent = pkErr(err, true); }
+});
+$("pkGo").onclick = () => busyForm($("pkGo"), "지문을 확인해 주세요…", async () => {
+  $("pkLoginMsg").textContent = ""; $("loginMsg").textContent = "";
+  try {
+    const {j:o} = await api("passkey/login/options", {method:"POST"});
+    const c = await navigator.credentials.get({publicKey: {challenge: toB(o.challenge), rpId: o.rpId, allowCredentials: [], userVerification: "required", timeout: 60000}});
+    const r = c.response;
+    const {j} = await api("passkey/login", {method:"POST", json:{id: fromB(c.rawId), clientDataJSON: fromB(r.clientDataJSON), authenticatorData: fromB(r.authenticatorData), signature: fromB(r.signature)}});
+    await enter(j.user);
+  } catch (err) { $("pkLoginMsg").textContent = pkErr(err); }
+});
 $("logout").onclick = async () => {
   if (S.dirty && !confirm("저장하지 않은 변경 사항이 있습니다. 그래도 로그아웃할까요?")) return;
   try { await api("logout", {method:"POST"}); } catch(e) {}
@@ -430,7 +524,7 @@ $("logout").onclick = async () => {
 
 (async () => {
   try {
-    const {j} = await api("me");
+    const {j} = await api("me"); S.hasPk = !!j.passkey;
     if (j.user) await enter(j.user);
     else if (j.ready) showLogin();
     else if (j.setupCode) show("setup");
