@@ -20,9 +20,11 @@ const MIN_PW = 10;
 
 const enc = new TextEncoder();
 const setupCode = async env => env.SETUP_CODE || await env.STORE.get("setup_code") || "";
-const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
-  status, headers: {"content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers}
-});
+const json = (body, status = 200, headers = {}) => {
+  const h = new Headers({"content-type": "application/json; charset=utf-8", "cache-control": "no-store"});
+  for (const [k, v] of Object.entries(headers)) for (const x of [].concat(v)) h.append(k, x);
+  return new Response(JSON.stringify(body), {status, headers: h});
+};
 const fail = (status, error) => json({error}, status);
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
@@ -61,6 +63,33 @@ async function newSession(env, admin, remember) {
   await env.STORE.put("sess:" + await sha(tok), JSON.stringify({gen: admin.gen, r: !!remember, t: Date.now()}), {expirationTtl: ttl});
   return `sid=${tok}; Path=/; HttpOnly; Secure; SameSite=Strict${remember ? `; Max-Age=${ttl}` : ""}`;
 }
+/* ---------- 자동 로그인 (기억한 기기) ----------
+ * 로그인할 때 ‘이 기기 기억하기’가 켜져 있으면 기기 열쇠(did 쿠키, 1년)를 줌.
+ * 로그아웃해도 남아 있어서 로그인 화면의 ‘자동 로그인’ 버튼 한 번으로 다시 들어옴.
+ * 비밀번호를 바꾸면(gen 증가) 다른 기기의 열쇠는 모두 못 쓰게 됨. */
+const DEV_TTL = 60 * 60 * 24 * 365;
+async function newDevice(env, admin) {
+  const tok = rand(32);
+  await env.STORE.put("dev:" + await sha(tok), JSON.stringify({gen: admin.gen, t: Date.now()}), {expirationTtl: DEV_TTL});
+  return `did=${tok}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${DEV_TTL}`;
+}
+async function deviceOk(req, env, admin) {
+  const tok = cookie(req, "did");
+  if (!admin || !/^[a-f0-9]{64}$/.test(tok)) return false;
+  const d = await env.STORE.get("dev:" + await sha(tok), "json");
+  return !!d && d.gen === admin.gen;
+}
+async function loginCookies(req, env, admin, remember) {
+  const out = [await newSession(env, admin, remember)];
+  if (remember) { await forgetDevice(req, env); out.push(await newDevice(env, admin)); }
+  return out;
+}
+async function forgetDevice(req, env) {
+  const tok = cookie(req, "did");
+  if (/^[a-f0-9]{64}$/.test(tok)) await env.STORE.delete("dev:" + await sha(tok));
+}
+const DEV_CLEAR = "did=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
+
 /* ‘계속 로그인’ 세션은 하루에 한 번 기간을 다시 1년으로 늘림 → 쓰는 기기는 로그인이 끝나지 않음 */
 async function refreshSession(req, env) {
   const tok = cookie(req, "sid");
@@ -146,7 +175,8 @@ export async function handleApi(req, env, path) {
         const [admin, me, code] = await Promise.all([env.STORE.get("admin", "json"), currentAdmin(req, env), setupCode(env)]);
         const keys = admin ? await passkey.listKeys(env) : [];
         const renew = me ? await refreshSession(req, env) : null;
-        return json({ready: !!admin, user: me ? me.user : null, setupCode: !!code, passkey: keys.length > 0}, 200, renew ? {"Set-Cookie": renew} : {});
+        const device = !me && await deviceOk(req, env, admin);
+        return json({ready: !!admin, user: me ? me.user : null, setupCode: !!code, passkey: keys.length > 0, device}, 200, renew ? {"Set-Cookie": renew} : {});
       }
       case "POST /setup": {
         const ip = ipOf(req);
@@ -166,7 +196,7 @@ export async function handleApi(req, env, path) {
         await env.STORE.put("admin", JSON.stringify(admin));
         await env.STORE.delete("setup_code");
         await env.STORE.delete("passkeys");   // 계정을 새로 만들면 예전 기기 등록도 지움
-        return json({user}, 200, {"Set-Cookie": await newSession(env, admin, b.remember !== false)});
+        return json({user}, 200, {"Set-Cookie": await loginCookies(req, env, admin, b.remember !== false)});
       }
       case "POST /login": {
         const ip = ipOf(req);
@@ -181,7 +211,16 @@ export async function handleApi(req, env, path) {
           throw new HttpError(401, "아이디 또는 비밀번호가 틀렸습니다." + (left <= 3 && left > 0 ? ` (${left}번 더 틀리면 15분 동안 막힙니다)` : ""));
         }
         await env.STORE.delete(`rl:login:${ip}`);
-        return json({user: admin.user}, 200, {"Set-Cookie": await newSession(env, admin, b.remember !== false)});
+        return json({user: admin.user}, 200, {"Set-Cookie": await loginCookies(req, env, admin, b.remember !== false)});
+      }
+      case "POST /device-login": {
+        const admin = await env.STORE.get("admin", "json");
+        if (!await deviceOk(req, env, admin)) throw new HttpError(401, "이 기기는 자동 로그인이 꺼져 있습니다. 아이디와 비밀번호로 한 번 로그인해 주세요.");
+        return json({user: admin.user}, 200, {"Set-Cookie": await newSession(env, admin, true)});
+      }
+      case "POST /device-forget": {
+        await forgetDevice(req, env);
+        return json({ok: true}, 200, {"Set-Cookie": DEV_CLEAR});
       }
       case "POST /logout": {
         const tok = cookie(req, "sid");
@@ -199,7 +238,7 @@ export async function handleApi(req, env, path) {
         checkPw(b.next);
         const next = await makeAdmin(admin.user, b.next, admin.gen + 1);   // gen이 바뀌면 다른 기기의 로그인은 모두 끝남
         await env.STORE.put("admin", JSON.stringify(next));
-        return json({ok: true}, 200, {"Set-Cookie": await newSession(env, next, true)});
+        return json({ok: true}, 200, {"Set-Cookie": await loginCookies(req, env, next, true)});
       }
       case "POST /passkey/login/options": {
         const admin = await env.STORE.get("admin", "json");
@@ -215,7 +254,7 @@ export async function handleApi(req, env, path) {
         try { await passkey.login(req, env, admin, await body(req)); }
         catch (e) { if (e instanceof passkey.PasskeyError && e.status === 401) await addFail(env, "login", ip); throw e; }
         await env.STORE.delete(`rl:login:${ip}`);
-        return json({user: admin.user}, 200, {"Set-Cookie": await newSession(env, admin, true)});
+        return json({user: admin.user}, 200, {"Set-Cookie": await loginCookies(req, env, admin, true)});
       }
       case "GET /passkeys": {
         await requireAdmin(req, env);

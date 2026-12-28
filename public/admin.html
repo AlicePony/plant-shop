@@ -121,6 +121,11 @@ dialog::backdrop{background:#0008}
 
   <section id="login" class="panel" hidden>
     <h2>관리자 로그인</h2>
+    <div id="devLogin" hidden style="margin-top:14px">
+      <button class="btn pkGo" type="button" id="devGo">자동 로그인</button>
+      <p class="msg" id="devMsg"></p>
+      <p style="text-align:center;margin:10px 0 0"><button type="button" id="devForget" style="border:0;background:none;color:var(--mute);text-decoration:underline;font-size:14px;min-height:40px">이 기기에서 자동 로그인 끄기</button></p>
+    </div>
     <div id="pkLogin" hidden style="margin-top:14px">
       <button class="btn pkGo" type="button" id="pkGo">👆 지문·얼굴로 로그인</button>
       <p class="msg" id="pkLoginMsg"></p>
@@ -131,7 +136,7 @@ dialog::backdrop{background:#0008}
         <label class="fl w">아이디<input id="user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
         <label class="fl w">비밀번호<input id="pw" type="password" autocomplete="current-password" required></label>
       </div>
-      <label class="chk"><input id="remember" type="checkbox" checked> 이 기기에서 계속 로그인 (다음부터 ‘관리’ 버튼만 누르면 바로 들어가집니다. 남의 기기에서는 끄세요)</label>
+      <label class="chk"><input id="remember" type="checkbox" checked> 이 기기 기억하기 (다음부터 ‘자동 로그인’ 버튼 한 번으로 로그인. 남의 기기에서는 끄세요)</label>
       <button class="btn" type="submit" id="loginBtn">로그인</button>
       <p class="msg" id="loginMsg"></p>
     </form>
@@ -406,11 +411,11 @@ window.addEventListener("beforeunload", e => { if (S.dirty) { e.preventDefault()
 /* ---------- login ---------- */
 const SCREENS = ["checking", "login", "setup", "editor", "bar", "logout", "chpw", "pkSet"];
 function show(...ids) { for (const id of SCREENS) $(id).hidden = !ids.includes(id); }
-function showLogin(msg) { show("login"); $("loginMsg").textContent = msg || ""; $("pkLoginMsg").textContent = ""; $("pkLogin").hidden = !(S.hasPk && PK_OK); $("pw").value = ""; if ($("pkLogin").hidden) ($("user").value ? $("pw") : $("user")).focus(); }
+function showLogin(msg) { show("login"); $("loginMsg").textContent = msg || ""; $("pkLoginMsg").textContent = ""; $("devLogin").hidden = !S.device; $("devMsg").textContent = ""; $("pkLogin").hidden = S.device || !(S.hasPk && PK_OK); $("loginForm").hidden = S.device; $("pw").value = ""; if (!S.device && $("pkLogin").hidden) ($("user").value ? $("pw") : $("user")).focus(); }
 const pwProblem = (a, b) => a.length < MIN_PW ? `비밀번호는 ${MIN_PW}자 이상으로 정해 주세요.` : a !== b ? "두 비밀번호가 서로 다릅니다." : "";
 async function enter(user) {
   S.user = user; $("chUser").value = user;
-  try { localStorage.setItem("chorok-admin", "1"); } catch (e) {}   // 쇼핑몰 화면에 ‘관리’ 버튼 보이기 (이 기기에서만)
+  try { localStorage.removeItem("chorok-admin"); } catch (e) {}
   await load();
   show("editor", "bar", "logout", "chpw", ...(PK_OK ? ["pkSet"] : []));
 }
@@ -423,7 +428,7 @@ $("loginForm").addEventListener("submit", e => { e.preventDefault(); $("loginMsg
     try {
       const {j} = await api("login", {method:"POST", json:{user:$("user").value, password:$("pw").value, remember:$("remember").checked}});
       $("pw").value = ""; await enter(j.user);
-      offerPasskey();
+     
     } catch (err) { $("loginMsg").textContent = err.message; }
   });
 });
@@ -433,8 +438,8 @@ $("setupForm").addEventListener("submit", e => { e.preventDefault();
   busyForm($("setupBtn"), "만드는 중…", async () => {
     try {
       const {j} = await api("setup", {method:"POST", json:{code:$("code").value, user:$("nuser").value.trim(), password:$("npw").value, remember:true}});
-      $("code").value = $("npw").value = $("npw2").value = ""; await enter(j.user); offerPasskey();
-      toast("관리자 계정을 만들었습니다. 다음부터는 아이디와 비밀번호로 로그인합니다.");
+      $("code").value = $("npw").value = $("npw2").value = ""; await enter(j.user);
+      toast("관리자 계정을 만들었습니다. 이 기기에서는 다음부터 ‘자동 로그인’ 버튼 한 번이면 됩니다.");
     } catch (err) { $("setupMsg").textContent = err.message; if (err.status === 409) setTimeout(() => showLogin(err.message), 1500); }
   });
 });
@@ -518,17 +523,28 @@ $("pkGo").onclick = e => busyForm($("pkGo"), "지문을 확인해 주세요…",
     await enter(j.user);
   } catch (err) { if (!(auto && err.name === "NotAllowedError")) $("pkLoginMsg").textContent = pkErr(err); }
 });
+$("devGo").onclick = () => busyForm($("devGo"), "로그인 중…", async () => {
+  try { const {j} = await api("device-login", {method:"POST"}); await enter(j.user); }
+  catch (err) { $("devMsg").textContent = err.message; if (err.status === 401) { S.device = false; setTimeout(() => showLogin(err.message), 1200); } }
+});
+$("devForget").onclick = async () => {
+  if (!confirm("이 기기에서 자동 로그인을 끌까요? 다음에는 아이디와 비밀번호로 로그인해야 합니다.")) return;
+  try { await api("device-forget", {method:"POST"}); } catch (e) {}
+  S.device = false; showLogin("자동 로그인을 껐습니다.");
+};
 $("logout").onclick = async () => {
   if (S.dirty && !confirm("저장하지 않은 변경 사항이 있습니다. 그래도 로그아웃할까요?")) return;
   try { await api("logout", {method:"POST"}); } catch(e) {}
-  S.data = null; setDirty(false); showLogin("로그아웃했습니다.");
+  S.data = null; setDirty(false);
+  try { const {j} = await api("me"); S.device = !!j.device; } catch (e) {}
+  showLogin("로그아웃했습니다.");
 };
 
 (async () => {
   try {
-    const {j} = await api("me"); S.hasPk = !!j.passkey;
+    const {j} = await api("me"); S.hasPk = !!j.passkey; S.device = !!j.device;
     if (j.user) await enter(j.user);
-    else if (j.ready) { showLogin(); if (S.hasPk && PK_OK) $("pkGo").click(); }   // 등록한 기기면 바로 지문 확인
+    else if (j.ready) showLogin();
     else if (j.setupCode) show("setup");
     else showLogin("관리자 계정이 아직 준비되지 않았습니다.");
   } catch (err) { showLogin(err.message); }
