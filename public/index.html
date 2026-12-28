@@ -223,7 +223,8 @@ html{scroll-behavior:smooth}
 #pots div:nth-child(n+2) .potFrame img{position:absolute;max-width:none;width:205%;height:auto;left:-2%;bottom:-33%}
 #pots div:last-child .potFrame img{left:-98%;bottom:-18%}
 #pots div:first-child .potFrame img{scale:1.95;object-position:center 54%;position:relative;left:-43%;top:-4%}#potNote small{margin-inline-start:64.5px;text-align:left}#pots div:hover img{translate:none}
-</style><style>body>nav .in{min-height:56px;padding-block:0}body>nav .cartbtn{min-height:44px}@media(max-width:760px){body>nav .in{min-height:50px}}</style></head>
+</style><style>body>nav .in{min-height:56px;padding-block:0}body>nav .cartbtn{min-height:44px}@media(max-width:760px){body>nav .in{min-height:50px}}#admGo{position:fixed;left:14px;bottom:14px;z-index:30;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--acc);color:#fff;text-decoration:none;font-size:14px;font-weight:700;box-shadow:0 4px 14px #0003}
+</style></head>
 <body>
 <nav><div class="in">
   <a class="logo" href="#top"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 14C8 13 5 8 6 4c5 0 8 4 8 10zM14 14c1-6 5-9 9-8 0 5-4 8-9 8z" fill="#7fbf7a"></path><path d="M6 15h16l-2.5 11h-11z" fill="#c8693f"></path><rect x="5" y="14" width="18" height="3" rx="1" fill="#e08158"></rect></svg><span class="shopShort">초록결</span></a>
@@ -424,5 +425,6 @@ new MutationObserver(cards).observe(document.querySelector('#grid'),{childList:t
 cards();
 document.querySelectorAll('.head,#story .work,#story h2,.steps>div,#guide h2,#guide dl,#pots>div,#potNote,footer .in>div').forEach(t=>observer.observe(t));
 })();
-</script></body>
+</script>
+<script>try{if(localStorage.getItem("chorok-admin")){const a=document.createElement("a");a.id="admGo";a.href="/admin";a.textContent="⚙ 관리";a.setAttribute("aria-label","관리 화면으로 가기");document.body.append(a)}}catch(e){}</script></body>
 </html>

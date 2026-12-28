@@ -410,6 +410,7 @@ function showLogin(msg) { show("login"); $("loginMsg").textContent = msg || ""; 
 const pwProblem = (a, b) => a.length < MIN_PW ? `비밀번호는 ${MIN_PW}자 이상으로 정해 주세요.` : a !== b ? "두 비밀번호가 서로 다릅니다." : "";
 async function enter(user) {
   S.user = user; $("chUser").value = user;
+  try { localStorage.setItem("chorok-admin", "1"); } catch (e) {}   // 쇼핑몰 화면에 ‘관리’ 버튼 보이기 (이 기기에서만)
   await load();
   show("editor", "bar", "logout", "chpw", ...(PK_OK ? ["pkSet"] : []));
 }
@@ -506,7 +507,8 @@ $("pkAdd").onclick = () => busyForm($("pkAdd"), "지문을 확인해 주세요�
     drawPk();
   } catch (err) { $("pkMsg").textContent = pkErr(err, true); }
 });
-$("pkGo").onclick = () => busyForm($("pkGo"), "지문을 확인해 주세요…", async () => {
+$("pkGo").onclick = e => busyForm($("pkGo"), "지문을 확인해 주세요…", async () => {
+  const auto = !e || !e.isTrusted;
   $("pkLoginMsg").textContent = ""; $("loginMsg").textContent = "";
   try {
     const {j:o} = await api("passkey/login/options", {method:"POST"});
@@ -514,7 +516,7 @@ $("pkGo").onclick = () => busyForm($("pkGo"), "지문을 확인해 주세요…"
     const r = c.response;
     const {j} = await api("passkey/login", {method:"POST", json:{id: fromB(c.rawId), clientDataJSON: fromB(r.clientDataJSON), authenticatorData: fromB(r.authenticatorData), signature: fromB(r.signature)}});
     await enter(j.user);
-  } catch (err) { $("pkLoginMsg").textContent = pkErr(err); }
+  } catch (err) { if (!(auto && err.name === "NotAllowedError")) $("pkLoginMsg").textContent = pkErr(err); }
 });
 $("logout").onclick = async () => {
   if (S.dirty && !confirm("저장하지 않은 변경 사항이 있습니다. 그래도 로그아웃할까요?")) return;
@@ -526,7 +528,7 @@ $("logout").onclick = async () => {
   try {
     const {j} = await api("me"); S.hasPk = !!j.passkey;
     if (j.user) await enter(j.user);
-    else if (j.ready) showLogin();
+    else if (j.ready) { showLogin(); if (S.hasPk && PK_OK) $("pkGo").click(); }   // 등록한 기기면 바로 지문 확인
     else if (j.setupCode) show("setup");
     else showLogin("관리자 계정이 아직 준비되지 않았습니다.");
   } catch (err) { showLogin(err.message); }
