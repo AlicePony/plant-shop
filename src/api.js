@@ -12,7 +12,7 @@
 
 import * as passkey from "./passkey.js";
 const ITER = 100000;                       // Workers의 PBKDF2 최대 반복 횟수
-const LONG_TTL = 60 * 60 * 24 * 30;        // 로그인 유지: 30일
+const LONG_TTL = 60 * 60 * 24 * 365;       // 이 기기에서 계속 로그인: 1년 (쓸 때마다 다시 1년으로 늘어남)
 const SHORT_TTL = 60 * 60 * 12;            // 기본: 12시간
 const MAX_FAILS = 8, FAIL_WINDOW = 60 * 15; // 15분 동안 8번 틀리면 잠시 막음
 const MAX_JSON = 300 * 1024, MAX_IMG = 3 * 1024 * 1024;
@@ -58,8 +58,17 @@ async function addFail(env, kind, ip) {
 /* ---------- 세션 ---------- */
 async function newSession(env, admin, remember) {
   const tok = rand(32), ttl = remember ? LONG_TTL : SHORT_TTL;
-  await env.STORE.put("sess:" + await sha(tok), JSON.stringify({gen: admin.gen}), {expirationTtl: ttl});
+  await env.STORE.put("sess:" + await sha(tok), JSON.stringify({gen: admin.gen, r: !!remember, t: Date.now()}), {expirationTtl: ttl});
   return `sid=${tok}; Path=/; HttpOnly; Secure; SameSite=Strict${remember ? `; Max-Age=${ttl}` : ""}`;
+}
+/* ‘계속 로그인’ 세션은 하루에 한 번 기간을 다시 1년으로 늘림 → 쓰는 기기는 로그인이 끝나지 않음 */
+async function refreshSession(req, env) {
+  const tok = cookie(req, "sid");
+  if (!/^[a-f0-9]{64}$/.test(tok)) return null;
+  const key = "sess:" + await sha(tok), s = await env.STORE.get(key, "json");
+  if (!s || !s.r || Date.now() - (s.t || 0) < 864e5) return null;
+  await env.STORE.put(key, JSON.stringify({...s, t: Date.now()}), {expirationTtl: LONG_TTL});
+  return `sid=${tok}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${LONG_TTL}`;
 }
 async function currentAdmin(req, env) {
   const tok = cookie(req, "sid");
@@ -136,7 +145,8 @@ export async function handleApi(req, env, path) {
       case "GET /me": {
         const [admin, me, code] = await Promise.all([env.STORE.get("admin", "json"), currentAdmin(req, env), setupCode(env)]);
         const keys = admin ? await passkey.listKeys(env) : [];
-        return json({ready: !!admin, user: me ? me.user : null, setupCode: !!code, passkey: keys.length > 0});
+        const renew = me ? await refreshSession(req, env) : null;
+        return json({ready: !!admin, user: me ? me.user : null, setupCode: !!code, passkey: keys.length > 0}, 200, renew ? {"Set-Cookie": renew} : {});
       }
       case "POST /setup": {
         const ip = ipOf(req);
@@ -156,7 +166,7 @@ export async function handleApi(req, env, path) {
         await env.STORE.put("admin", JSON.stringify(admin));
         await env.STORE.delete("setup_code");
         await env.STORE.delete("passkeys");   // 계정을 새로 만들면 예전 기기 등록도 지움
-        return json({user}, 200, {"Set-Cookie": await newSession(env, admin, !!b.remember)});
+        return json({user}, 200, {"Set-Cookie": await newSession(env, admin, b.remember !== false)});
       }
       case "POST /login": {
         const ip = ipOf(req);
@@ -171,7 +181,7 @@ export async function handleApi(req, env, path) {
           throw new HttpError(401, "아이디 또는 비밀번호가 틀렸습니다." + (left <= 3 && left > 0 ? ` (${left}번 더 틀리면 15분 동안 막힙니다)` : ""));
         }
         await env.STORE.delete(`rl:login:${ip}`);
-        return json({user: admin.user}, 200, {"Set-Cookie": await newSession(env, admin, !!b.remember)});
+        return json({user: admin.user}, 200, {"Set-Cookie": await newSession(env, admin, b.remember !== false)});
       }
       case "POST /logout": {
         const tok = cookie(req, "sid");
@@ -189,7 +199,7 @@ export async function handleApi(req, env, path) {
         checkPw(b.next);
         const next = await makeAdmin(admin.user, b.next, admin.gen + 1);   // gen이 바뀌면 다른 기기의 로그인은 모두 끝남
         await env.STORE.put("admin", JSON.stringify(next));
-        return json({ok: true}, 200, {"Set-Cookie": await newSession(env, next, false)});
+        return json({ok: true}, 200, {"Set-Cookie": await newSession(env, next, true)});
       }
       case "POST /passkey/login/options": {
         const admin = await env.STORE.get("admin", "json");
