@@ -7,6 +7,8 @@
 //   img:<id>       사진 (metadata.type)
 //   setup_code     처음 관리자 계정을 만들 때만 쓰는 코드 (계정을 만들면 지워짐)
 //                  비밀 값 SETUP_CODE 로 넣어도 됩니다
+//   link           {token, created} 비밀 자동 로그인 링크 (/admin#k=토큰) — 처음 보는 기기도 링크만 열면 로그인
+//   dev:<sha256>   {gen} 자동 로그인을 켠 기기
 //   passkeys       등록한 기기(지문·얼굴 로그인)의 공개 키 목록 — passkey.js
 //   pku:<챌린지>   한 번 쓴 패스키 로그인 요청 (잠깐 보관)
 
@@ -196,6 +198,7 @@ export async function handleApi(req, env, path) {
         await env.STORE.put("admin", JSON.stringify(admin));
         await env.STORE.delete("setup_code");
         await env.STORE.delete("passkeys");   // 계정을 새로 만들면 예전 기기 등록도 지움
+        await env.STORE.delete("link");
         return json({user}, 200, {"Set-Cookie": await loginCookies(req, env, admin, b.remember !== false)});
       }
       case "POST /login": {
@@ -212,6 +215,33 @@ export async function handleApi(req, env, path) {
         }
         await env.STORE.delete(`rl:login:${ip}`);
         return json({user: admin.user}, 200, {"Set-Cookie": await loginCookies(req, env, admin, b.remember !== false)});
+      }
+      case "GET /link": {
+        await requireAdmin(req, env);
+        return json((await env.STORE.get("link", "json")) || {token: null});
+      }
+      case "POST /link": {
+        await requireAdmin(req, env);
+        const link = {token: rand(24), created: new Date().toISOString()};
+        await env.STORE.put("link", JSON.stringify(link));
+        return json(link);
+      }
+      case "POST /link/delete": {
+        await requireAdmin(req, env);
+        await env.STORE.delete("link");
+        return json({ok: true});
+      }
+      case "POST /link-login": {
+        const ip = ipOf(req);
+        await checkLimit(env, "link", ip);
+        const [b, link, admin] = await Promise.all([body(req), env.STORE.get("link", "json"), env.STORE.get("admin", "json")]);
+        const tok = String(b.token || "");
+        if (!admin || !link || !/^[a-f0-9]{48}$/.test(tok) || !same(await sha(tok), await sha(link.token))) {
+          await addFail(env, "link", ip);
+          throw new HttpError(401, "이 링크는 더 이상 쓸 수 없습니다. 새 링크를 받거나 아이디와 비밀번호로 로그인해 주세요.");
+        }
+        await env.STORE.delete(`rl:link:${ip}`);
+        return json({user: admin.user}, 200, {"Set-Cookie": await loginCookies(req, env, admin, true)});
       }
       case "POST /device-login": {
         const admin = await env.STORE.get("admin", "json");
@@ -238,6 +268,7 @@ export async function handleApi(req, env, path) {
         checkPw(b.next);
         const next = await makeAdmin(admin.user, b.next, admin.gen + 1);   // gen이 바뀌면 다른 기기의 로그인은 모두 끝남
         await env.STORE.put("admin", JSON.stringify(next));
+        await env.STORE.delete("link");   // 비밀번호를 바꾸면 비밀 링크도 못 쓰게 함 (잃어버린 기기·새어 나간 링크 대비)
         return json({ok: true}, 200, {"Set-Cookie": await loginCookies(req, env, next, true)});
       }
       case "POST /passkey/login/options": {

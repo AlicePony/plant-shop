@@ -89,6 +89,7 @@ dialog::backdrop{background:#0008}
 <header class="top">
   <b>🌿 화분가게 관리</b>
   <a href="/" target="_blank" rel="noopener">사이트 보기</a>
+  <button id="linkSet" type="button" hidden>자동 로그인 링크</button>
   <button id="pkSet" type="button" hidden>원터치 로그인</button>
   <button id="chpw" type="button" hidden>비밀번호 변경</button>
   <button id="logout" type="button" hidden>로그아웃</button>
@@ -105,6 +106,23 @@ dialog::backdrop{background:#0008}
     <p class="msg" id="cpwMsg"></p>
     <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" type="submit" id="cpwOk">변경</button><button class="btn ghost" type="button" id="cpwCancel">취소</button></div>
   </form>
+</dialog>
+
+<dialog id="linkDlg" aria-label="자동 로그인 링크">
+  <h2 style="font-size:20px;margin-bottom:8px">자동 로그인 링크</h2>
+  <p class="lead">이 링크를 열면 <b>어떤 기기에서든 바로 로그인</b>됩니다. 카카오톡 ‘나와의 채팅’이나 즐겨찾기에 저장해 두세요.<br><b style="color:var(--bad)">비밀번호와 같습니다. 다른 사람에게 보내지 마세요.</b></p>
+  <div id="linkBox">
+    <input id="linkUrl" readonly style="width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--soft);font-size:14px">
+    <p style="font-size:13px;color:var(--mute);margin:6px 0 0" id="linkWhen"></p>
+  </div>
+  <p class="msg" id="linkMsg"></p>
+  <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+    <button class="btn" type="button" id="linkCopy">링크 복사</button>
+    <button class="btn ghost" type="button" id="linkNew">새 링크로 바꾸기</button>
+    <button class="btn sm bad" type="button" id="linkOff">링크 끄기</button>
+    <button class="btn ghost" type="button" id="linkClose">닫기</button>
+  </div>
+  <p style="font-size:13px;color:var(--mute);margin:14px 0 0">링크가 새어 나간 것 같으면 ‘새 링크로 바꾸기’를 누르세요. 예전 링크는 바로 못 쓰게 됩니다. 비밀번호를 바꿔도 링크는 꺼집니다.</p>
 </dialog>
 
 <dialog id="pkDlg" aria-label="원터치 로그인 설정">
@@ -409,7 +427,7 @@ $("reload").onclick = async () => {
 window.addEventListener("beforeunload", e => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- login ---------- */
-const SCREENS = ["checking", "login", "setup", "editor", "bar", "logout", "chpw", "pkSet"];
+const SCREENS = ["checking", "login", "setup", "editor", "bar", "logout", "chpw", "pkSet", "linkSet"];
 function show(...ids) { for (const id of SCREENS) $(id).hidden = !ids.includes(id); }
 function showLogin(msg) { show("login"); $("loginMsg").textContent = msg || ""; $("pkLoginMsg").textContent = ""; $("devLogin").hidden = !S.device; $("devMsg").textContent = ""; $("pkLogin").hidden = S.device || !(S.hasPk && PK_OK); $("loginForm").hidden = S.device; $("pw").value = ""; if (!S.device && $("pkLogin").hidden) ($("user").value ? $("pw") : $("user")).focus(); }
 const pwProblem = (a, b) => a.length < MIN_PW ? `비밀번호는 ${MIN_PW}자 이상으로 정해 주세요.` : a !== b ? "두 비밀번호가 서로 다릅니다." : "";
@@ -417,7 +435,7 @@ async function enter(user) {
   S.user = user; $("chUser").value = user;
   try { localStorage.removeItem("chorok-admin"); } catch (e) {}
   await load();
-  show("editor", "bar", "logout", "chpw", ...(PK_OK ? ["pkSet"] : []));
+  show("editor", "bar", "logout", "chpw", "linkSet", ...(PK_OK ? ["pkSet"] : []));
 }
 async function busyForm(btn, label, fn) {
   const t = btn.textContent; btn.disabled = true; btn.textContent = label;
@@ -448,7 +466,7 @@ $("cpwCancel").onclick = () => $("pwDlg").close();
 $("chForm").addEventListener("submit", e => { e.preventDefault();
   const bad = pwProblem($("cpw").value, $("cpw2").value); $("cpwMsg").textContent = bad; if (bad) return;
   busyForm($("cpwOk"), "바꾸는 중…", async () => {
-    try { await api("password", {method:"POST", json:{current:$("opw").value, next:$("cpw").value}}); $("pwDlg").close(); toast("비밀번호를 바꿨습니다. 다른 기기에서는 다시 로그인해야 합니다."); }
+    try { await api("password", {method:"POST", json:{current:$("opw").value, next:$("cpw").value}}); $("pwDlg").close(); toast("비밀번호를 바꿨습니다. 다른 기기는 다시 로그인해야 하고, 자동 로그인 링크도 꺼졌습니다."); }
     catch (err) { $("cpwMsg").textContent = err.message; }
   });
 });
@@ -523,6 +541,41 @@ $("pkGo").onclick = e => busyForm($("pkGo"), "지문을 확인해 주세요…",
     await enter(j.user);
   } catch (err) { if (!(auto && err.name === "NotAllowedError")) $("pkLoginMsg").textContent = pkErr(err); }
 });
+/* ---------- 자동 로그인 링크 ---------- */
+const linkUrl = t => location.origin + "/admin#k=" + t;
+function drawLink(l) {
+  const on = !!(l && l.token);
+  $("linkBox").hidden = $("linkCopy").hidden = $("linkOff").hidden = !on;
+  $("linkNew").textContent = on ? "새 링크로 바꾸기" : "링크 만들기";
+  $("linkNew").className = on ? "btn ghost" : "btn";
+  if (on) { $("linkUrl").value = linkUrl(l.token); $("linkWhen").textContent = "만든 날: " + new Date(l.created).toLocaleString("ko-KR"); }
+  else $("linkMsg").textContent = $("linkMsg").textContent || "아직 링크가 없습니다. ‘링크 만들기’를 눌러 주세요.";
+}
+$("linkSet").onclick = async () => {
+  $("linkMsg").textContent = ""; $("linkMsg").className = "msg"; drawLink(null); $("linkMsg").textContent = "불러오는 중…"; $("linkDlg").showModal();
+  try { const {j} = await api("link"); $("linkMsg").textContent = ""; drawLink(j); } catch (e) { $("linkMsg").textContent = e.message; }
+};
+$("linkClose").onclick = () => $("linkDlg").close();
+$("linkNew").onclick = () => {
+  if ($("linkUrl").value && !$("linkBox").hidden && !confirm("새 링크로 바꿀까요? 지금 저장해 둔 예전 링크는 더 이상 열리지 않습니다.")) return;
+  (async () => {
+    const btn = $("linkNew"); btn.disabled = true; btn.textContent = "만드는 중…"; let j = null;
+    try { ({j} = await api("link", {method:"POST"})); $("linkMsg").className = "msg ok"; $("linkMsg").textContent = "새 링크를 만들었습니다. ‘링크 복사’를 눌러 저장해 두세요."; }
+    catch (e) { $("linkMsg").className = "msg"; $("linkMsg").textContent = e.message; }
+    btn.disabled = false;
+    if (j) drawLink(j); else drawLink($("linkUrl").value && !$("linkBox").hidden ? {token: $("linkUrl").value.split("#k=")[1], created: Date.now()} : null);
+  })();
+};
+$("linkOff").onclick = async () => {
+  if (!confirm("링크를 끌까요? 저장해 둔 링크로는 더 이상 로그인할 수 없습니다.")) return;
+  try { await api("link/delete", {method:"POST"}); $("linkUrl").value = ""; $("linkMsg").className = "msg"; $("linkMsg").textContent = "링크를 껐습니다."; drawLink(null); }
+  catch (e) { $("linkMsg").textContent = e.message; }
+};
+$("linkCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("linkUrl").value); $("linkMsg").className = "msg ok"; $("linkMsg").textContent = "복사했습니다. 카카오톡 ‘나와의 채팅’ 등에 붙여 넣어 저장하세요."; }
+  catch (e) { $("linkUrl").focus(); $("linkUrl").select(); $("linkMsg").className = "msg"; $("linkMsg").textContent = "위 주소를 길게 눌러 복사해 주세요."; }
+};
+
 $("devGo").onclick = () => busyForm($("devGo"), "로그인 중…", async () => {
   try { const {j} = await api("device-login", {method:"POST"}); await enter(j.user); }
   catch (err) { $("devMsg").textContent = err.message; if (err.status === 401) { S.device = false; setTimeout(() => showLogin(err.message), 1200); } }
@@ -541,6 +594,12 @@ $("logout").onclick = async () => {
 };
 
 (async () => {
+  const m = location.hash.match(/^#k=([a-f0-9]{48})$/);
+  if (m) {   // 비밀 링크로 열었을 때: 주소창에서 토큰을 바로 지우고 로그인
+    history.replaceState(null, "", location.pathname);
+    try { const {j} = await api("link-login", {method:"POST", json:{token:m[1]}}); await enter(j.user); return; }
+    catch (err) { try { const {j} = await api("me"); S.hasPk = !!j.passkey; S.device = !!j.device; if (j.user) { await enter(j.user); return; } } catch (e) {} showLogin(err.message); $("devMsg").textContent = S.device ? err.message : ""; return; }
+  }
   try {
     const {j} = await api("me"); S.hasPk = !!j.passkey; S.device = !!j.device;
     if (j.user) await enter(j.user);
